@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaTrainer Web</title>
+
+    <!-- CodeMirror 5 für Java Syntax-Highlighting, Zeilennummern & Tab-Einrückung -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+
+    <style>
+        :root {
+            --ink-shadow: #2A2426;
+            --warm-taupe: #6F5A4D;
+            --fog-blue: #7890A4;
+            --cream-sky: #F1E4D8;
+            --dusty-peach: #D8A99B;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+
+        body {
+            background-color: var(--ink-shadow);
+            color: var(--cream-sky);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--ink-shadow);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(241, 228, 216, 0.15);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        header h1 { font-size: 1.35rem; letter-spacing: 0.5px; }
+
+        .model-badge {
+            background: rgba(241, 228, 216, 0.1);
+            border: 1px solid rgba(241, 228, 216, 0.25);
+            color: var(--cream-sky);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            flex: 1;
+        }
+
+        @media (max-width: 850px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        aside {
+            background-color: var(--ink-shadow);
+            padding: 20px;
+            border-right: 1px solid rgba(241, 228, 216, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .section-title {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.85;
+            font-weight: 600;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(241, 228, 216, 0.3);
+            background-color: #1f1a1c;
+            color: var(--cream-sky);
+            font-size: 0.92rem;
+        }
+
+        button {
+            background-color: var(--fog-blue);
+            color: #ffffff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.92rem;
+            transition: opacity 0.15s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--cream-sky);
+            color: var(--cream-sky);
+        }
+
+        .btn-danger {
+            background-color: transparent;
+            color: var(--dusty-peach);
+            padding: 4px 8px;
+            font-size: 0.85rem;
+        }
+
+        hr { border: none; border-top: 1px solid rgba(241, 228, 216, 0.15); margin: 2px 0; }
+
+        .history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid transparent;
+        }
+
+        .history-item.active {
+            border-color: var(--dusty-peach);
+            background: rgba(216, 169, 155, 0.14);
+        }
+
+        .history-item a {
+            color: var(--cream-sky);
+            text-decoration: none;
+            font-size: 0.92rem;
+            flex: 1;
+        }
+
+        main {
+            background-color: var(--warm-taupe);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .task-card {
+            background-color: var(--cream-sky);
+            color: var(--ink-shadow);
+            padding: 16px 18px;
+            border-radius: 8px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            font-size: 0.96rem;
+        }
+
+        /* Eigenes IntelliJ-inspiriertes Theme für CodeMirror in deiner Farbpalette */
+        .CodeMirror {
+            height: 250px;
+            background-color: var(--ink-shadow) !important;
+            color: var(--cream-sky) !important;
+            border: 1px solid rgba(241, 228, 216, 0.25);
+            border-radius: 8px;
+            font-family: "JetBrains Mono", "Consolas", "Fira Code", monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .CodeMirror-gutters {
+            background-color: #211c1e !important;
+            border-right: 1px solid rgba(241, 228, 216, 0.15) !important;
+        }
+
+        .CodeMirror-linenumber { color: rgba(241, 228, 216, 0.45) !important; }
+        .CodeMirror-cursor { border-left: 2px solid var(--dusty-peach) !important; }
+        .CodeMirror-selected { background: rgba(120, 144, 164, 0.35) !important; }
+        .CodeMirror-matchingbracket {
+            color: #ffffff !important;
+            background-color: rgba(216, 169, 155, 0.35);
+            font-weight: bold;
+        }
+
+        /* Java Syntax-Farben */
+        .cm-keyword { color: #D8A99B !important; font-weight: 600; }      /* public, class, return, if, for */
+        .cm-type, .cm-variable-3 { color: #8FB3D1 !important; }          /* int, double, boolean, String */
+        .cm-def { color: #F7D488 !important; }                           /* Klassen- und Methodennamen */
+        .cm-string { color: #A8C69F !important; }                        /* "Text" */
+        .cm-number { color: #E2B887 !important; }                        /* 42, 3.14 */
+        .cm-comment { color: #8D8184 !important; font-style: italic; }   /* // Kommentar */
+        .cm-operator { color: var(--cream-sky) !important; }
+
+        details {
+            background-color: var(--fog-blue);
+            color: #ffffff;
+            border-radius: 6px;
+            padding: 10px 14px;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            user-select: none;
+        }
+
+        .solution-wrapper .CodeMirror {
+            margin-top: 10px;
+            height: 260px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .solution-wrapper .CodeMirror-scroll {
+            max-height: 260px;
+        }
+
+        .no-copy-hint {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--cream-sky);
+            background-color: rgba(42, 36, 38, 0.65);
+            padding: 7px 11px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feedback-box {
+            background-color: rgba(42, 36, 38, 0.9);
+            border-left: 4px solid var(--dusty-peach);
+            padding: 12px 14px;
+            border-radius: 6px;
+            line-height: 1.45;
+        }
+
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .status-radios {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            accent-color: var(--dusty-peach);
+        }
+
+        footer {
+            background-color: var(--ink-shadow);
+            padding: 10px 24px;
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(241, 228, 216, 0.15);
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>JavaTrainer Web</h1>
+    <div class="model-badge">Ollama: <strong th:text="${defaultModel}">qwen2.5-coder:3b</strong> (<span th:text="${ollamaUrl}">localhost</span>)</div>
+</header>
+
+<div class="container">
+    <aside>
+        <div class="section-title">Neue Aufgabe generieren</div>
+
+        <form th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:10px;">
+            <select name="thema">
+                <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
+            </select>
+            <input type="text" name="modell" th:value="${defaultModel}" placeholder="Ollama-Modell">
+            <button type="submit">+ Neue Aufgabe</button>
+        </form>
+
+        <hr>
+
+        <div class="section-title">Historie filtern</div>
+        <form th:action="@{/}" method="get">
+            <select name="filter" onchange="this.form.submit()">
+                <option value="ALLE" th:selected="${aktiverFilter == 'ALLE'}">Alle Themen anzeigen</option>
+                <option th:each="t : ${themen}"
+                        th:value="${t}"
+                        th:text="${t}"
+                        th:selected="${aktiverFilter == t}"></option>
+            </select>
+        </form>
+
+        <div class="section-title">Bisherige Aufgaben</div>
+        <ul class="history-list">
+            <li th:each="a : ${aufgaben}"
+                class="history-item"
+                th:classappend="${aktuelleAufgabe != null && a.id == aktuelleAufgabe.id} ? 'active' : ''">
+                <a th:href="@{/(id=${a.id}, filter=${aktiverFilter})}">
+                    <span th:text="${a.geloest} ? '☑' : '☐'">☐</span>
+                    <span th:text="${a.id + '. ' + a.thema}">1. Thema</span>
+                </a>
+                <form th:action="@{/aufgaben/{id}/loeschen(id=${a.id})}" method="post" style="margin:0;">
+                    <input type="hidden" name="filter" th:value="${aktiverFilter}">
+                    <button type="submit" class="btn-danger" title="Aufgabe löschen">✕</button>
+                </form>
+            </li>
+            <li th:if="${#lists.isEmpty(aufgaben)}" style="font-size:0.88rem; opacity:0.75;">
+                Keine Aufgaben für diesen Filter vorhanden.
+            </li>
+        </ul>
+    </aside>
+
+    <main th:if="${aktuelleAufgabe != null}">
+        <div class="section-title" th:text="'Aktuelle Aufgabe (Thema: ' + ${aktuelleAufgabe.thema} + ')'">Aktuelle Aufgabe</div>
+
+        <div class="task-card" th:text="${aktuelleAufgabe.aufgabentext}">Aufgabentext...</div>
+
+        <form id="loesungForm" th:action="@{/aufgaben/{id}/speichern(id=${aktuelleAufgabe.id})}" method="post" style="display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="filter" th:value="${aktiverFilter}">
+
+            <label class="section-title" for="codeEditor">Deine Lösung (Java-Code – Tab zum Einrücken)</label>
+            <textarea id="codeEditor" name="eigenerCode" th:text="${aktuelleAufgabe.eigenerCode}"></textarea>
+
+            <details id="musterloesungDetails">
+                <summary>Musterlösung anzeigen (aufklappbar – nur zum Vergleichen)</summary>
+                <div class="solution-wrapper" id="solutionWrapper">
+                    <textarea id="musterloesungViewer" readonly th:text="${aktuelleAufgabe.musterloesung}"></textarea>
+                    <div class="no-copy-hint">
+                        <span>🧠</span>
+                        <span><strong>Lern-Hinweis:</strong> Kopieren ist deaktiviert – und auch bloßes Abtippen bringt wenig. Schau dir die Logik kurz an, klapp die Lösung wieder zu und schreib sie aus dem Kopf!</span>
+                    </div>
+                </div>
+            </details>
+
+            <div class="feedback-box" th:if="${aktuelleAufgabe.kiFeedback != null && !aktuelleAufgabe.kiFeedback.isEmpty()}">
+                <strong>KI-Feedback:</strong> <span th:text="${aktuelleAufgabe.kiFeedback}"></span>
+            </div>
+
+            <div class="actions-bar">
+                <div class="status-radios">
+                    <span>Status:</span>
+                    <label><input type="radio" name="geloest" value="false" th:checked="${!aktuelleAufgabe.geloest}"> Offen</label>
+                    <label><input type="radio" name="geloest" value="true" th:checked="${aktuelleAufgabe.geloest}"> Gelöst</label>
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" name="aktion" value="save" class="btn-secondary">Speichern</button>
+                    <button type="submit" name="aktion" value="check">Lösung prüfen</button>
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <main th:if="${aktuelleAufgabe == null}">
+        <p>Keine Aufgaben in dieser Ansicht. Wähle oben links ein Thema aus und klicke auf <strong>+ Neue Aufgabe</strong>.</p>
+    </main>
+</div>
+
+<footer>
+    Statusleiste: Bereit | Gelöst: <span th:text="${anzahlGeloest}">0</span> / <span th:text="${gesamtAnzahl}">0</span> Aufgaben
+</footer>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const editorTextarea = document.getElementById("codeEditor");
+        if (editorTextarea) {
+            const editor = CodeMirror.fromTextArea(editorTextarea, {
+                mode: "text/x-java",
+                lineNumbers: true,
+                indentUnit: 4,
+                tabSize: 4,
+                indentWithTabs: false,
+                autoCloseBrackets: true,
+                matchBrackets: true,
+                extraKeys: {
+                    "Tab": function (cm) {
+                        if (cm.somethingSelected()) {
+                            cm.indentSelection("add");
+                        } else {
+                            cm.replaceSelection("    ", "end");
+                        }
+                    },
+                    "Shift-Tab": function (cm) {
+                        cm.indentSelection("subtract");
+                    }
+                }
+            });
+
+            const form = document.getElementById("loesungForm");
+            if (form) {
+                form.addEventListener("submit", function () {
+                    editor.save();
+                });
+            }
+        }
+
+        const solutionTextarea = document.getElementById("musterloesungViewer");
+        const detailsEl = document.getElementById("musterloesungDetails");
+        const solutionWrapper = document.getElementById("solutionWrapper");
+
+        if (solutionTextarea && detailsEl) {
+            const solutionViewer = CodeMirror.fromTextArea(solutionTextarea, {
+                mode: "text/x-java",
+                lineNumbers: true,
+                readOnly: "nocursor"
+            });
+
+            if (solutionWrapper) {
+                ["copy", "cut", "contextmenu", "dragstart"].forEach(evt => {
+                    solutionWrapper.addEventListener(evt, e => e.preventDefault());
+                });
+            }
+
+            detailsEl.addEventListener("toggle", function () {
+                if (detailsEl.open) {
+                    solutionViewer.refresh();
+                }
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
