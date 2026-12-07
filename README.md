@@ -1,4 +1,4 @@
-# JavaTrainer Web
+# JavaTrainer Web *(Arbeitstitel)*
 
 Eine interaktive Spring-Boot-Webanwendung zur IHK-Prüfungsvorbereitung (*Fachinformatiker für Anwendungsentwicklung*). Die Anwendung generiert praxisnahe Java-Programmieraufgaben mithilfe eines lokalen Sprachmodells über **Ollama**, bietet einen integrierten Code-Editor mit Java-Syntax-Highlighting und bewertet eingereichte Lösungen automatisch mit konstruktivem KI-Feedback.
 

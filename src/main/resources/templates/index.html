@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JavaTrainer Web</title>
+    <title>JavaTrainer Web (Arbeitstitel)</title>
 
     <!-- CodeMirror 5 für Java Syntax-Highlighting, Zeilennummern & Tab-Einrückung -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
@@ -42,7 +42,25 @@
             gap: 10px;
         }
 
+        .brand-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
         header h1 { font-size: 1.35rem; letter-spacing: 0.5px; }
+
+        .working-title-badge {
+            font-size: 0.78rem;
+            color: var(--dusty-peach);
+            background: rgba(216, 169, 155, 0.12);
+            border: 1px solid rgba(216, 169, 155, 0.35);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
 
         .model-badge {
             background: rgba(241, 228, 216, 0.1);
@@ -274,7 +292,10 @@
 <body>
 
 <header>
-    <h1>JavaTrainer Web</h1>
+    <div class="brand-title">
+        <h1>JavaTrainer Web</h1>
+        <span class="working-title-badge">Arbeitstitel</span>
+    </div>
     <div class="model-badge">Ollama: <strong th:text="${defaultModel}">qwen2.5-coder:3b</strong> (<span th:text="${ollamaUrl}">localhost</span>)</div>
 </header>
 
