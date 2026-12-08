@@ -22,10 +22,21 @@ public class OllamaService {
     private final String defaultModel;
     private final HttpClient client;
 
-    // Erkennt ---LOESUNG---, **LOESUNG:**, ### Lösung:, Musterlösung: usw.
+    // Erkennt ===MUSTERLOESUNG===, ---LOESUNG---, **Musterlösung:** usw.
     private static final Pattern LOESUNG_TRENNER = Pattern.compile(
-            "(?im)^\\s*(?:[-#*]{2,}\\s*(?:MUSTER)?L(?:Ö|OE)SUNG\\s*[-#*:]*"
+            "(?im)^\\s*(?:[-=#*]{2,}\\s*(?:MUSTER)?L(?:Ö|OE)SUNG\\s*[-=#*:]*"
                     + "|\\*{0,2}(?:MUSTER)?L(?:Ö|OE)SUNG\\s*:?\\*{0,2})\\s*$"
+    );
+
+    private static final List<String> SZENARIEN = List.of(
+            "Lagerlogistik & Versand",
+            "Wetterstation & Messwerte",
+            "Onlineshop & Rabattberechnung",
+            "Passwort- & Eingabevalidierung",
+            "Notenverwaltung & Auswertung",
+            "Kassensystem & Wechselgeld",
+            "Bibliothek & Ausleihfristen",
+            "Smart-Home & Sensorsteuerung"
     );
 
     public OllamaService(
@@ -54,27 +65,33 @@ public class OllamaService {
         String historieText = bisherigeAufgaben.isEmpty()
                 ? "Keine"
                 : String.join(" | ", bisherigeAufgaben);
+        String szenario = SZENARIEN.get(ThreadLocalRandom.current().nextInt(SZENARIEN.size()));
 
         String prompt = """
-                Du bist ein erfahrener Java-Ausbilder fuer Fachinformatiker (IHK).
-                Erstelle EINE kompakte, praxisnahe Java-Programmieraufgabe auf Deutsch, die sich AUSSCHLIESSLICH um das gewaehlte Thema "%s" dreht.
-                Halte dich strikt an dieses Ausgabeformat ohne Markdown-Sternchen (**):
+                Du bist ein Java-Ausbilder fuer Fachinformatiker (IHK).
+                Erfinde EINE neue, eigenstaendige Java-Programmieraufgabe auf Deutsch.
+                - Fachthema: "%s"
+                - Anwendungsszenario: "%s"
+                - Fordere eine konkrete Java-Methode mit Parametern und Rueckgabewert (oder bei OOP-Themen eine kompakte Klasse) – ohne Scanner und ohne main-Methode.
+
+                Antworte EXAKT in dieser Struktur (ohne Markdown-Sternchen **):
 
                 Aufgabe:
-                <Maximal 4 Saetze oder 3 kurze Stichpunkte: klare Aufgabenbeschreibung mit genau einer Methode oder Klasse und einem kurzen Eingabe-/Ausgabe-Beispiel>
+                [Formuliere 3 bis 4 vollstaendige deutsche Saetze zur Aufgabenstellung inklusive Methodenname, Parametertypen und Rueckgabetyp.]
 
-                ---LOESUNG---
-                <Nur der reine, kompilierbare Java-Code der Musterloesung, ohne Erklaerungstext>
+                ===MUSTERLOESUNG===
+                ```java
+                [Hier nur der vollstaendige, kompilierbare Java-Code der Loesung]
+                ```
 
                 Strikte Regeln:
-                - Die Aufgabe MUSS fachlich zum Thema "%s" passen (erstelle z. B. keine reine Getter/Setter-Klassenaufgabe, wenn Schleifen, Arrays oder Exceptions gewaehlt wurden).
-                - Liste NIEMALS einzelne Getter- oder Setter-Methoden nacheinander auf.
-                - Halte den Aufgabentext kurz (unter 80 Woerter), damit genug Platz fuer ---LOESUNG--- bleibt.
-                - Wiederhole keine dieser Aufgaben: %s
-                - Schreibe vor ---LOESUNG--- KEINEN Java-Code.
-                """.formatted(thema, thema, historieText);
+                - Schreibe im Teil vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
+                - Verwende deutsche Bezeichner (Klassen-, Methoden- und Variablennamen auf Deutsch).
+                - Thema "%s" strikt einhalten.
+                - Wiederhole keine dieser bisherigen Aufgaben: %s
+                """.formatted(thema, szenario, thema, historieText);
 
-        String antwort = sendeAnOllama(aktivesModell, prompt, 850, 0.35);
+        String antwort = sendeAnOllama(aktivesModell, prompt, 850, 0.55);
         if (antwort != null && !antwort.isBlank()) {
             return trenneAufgabeUndLoesung(antwort);
         }
@@ -87,15 +104,22 @@ public class OllamaService {
         if (matcher.find()) {
             String aufgabe = bereinigeAufgabentext(rohtext.substring(0, matcher.start()));
             String loesung = bereinigeCodeBlock(rohtext.substring(matcher.end()));
-            return new String[]{aufgabe, loesung};
+            if (!loesung.isBlank()) {
+                return new String[]{aufgabe, loesung};
+            }
         }
 
-        // Fallback, falls das Modell direkt einen ```java Block ohne Ueberschrift anhaengt
-        int codeStart = rohtext.indexOf("```");
-        if (codeStart > 20) {
-            String aufgabe = bereinigeAufgabentext(rohtext.substring(0, codeStart));
-            String loesung = bereinigeCodeBlock(rohtext.substring(codeStart));
-            return new String[]{aufgabe, loesung};
+        // Fallback: Suche das LETZTE Code-Fence-Paar im Text
+        int letztesEnde = rohtext.lastIndexOf("```");
+        if (letztesEnde > 20) {
+            int letzterStart = rohtext.lastIndexOf("```", letztesEnde - 1);
+            if (letzterStart > 20) {
+                String aufgabe = bereinigeAufgabentext(rohtext.substring(0, letzterStart));
+                String loesung = bereinigeCodeBlock(rohtext.substring(letzterStart, letztesEnde + 3));
+                if (!loesung.isBlank()) {
+                    return new String[]{aufgabe, loesung};
+                }
+            }
         }
 
         return new String[]{
@@ -203,7 +227,7 @@ public class OllamaService {
     private String[] holeFallback(String thema) {
         String[][] pool = {
                 {
-                        "Schreibe eine Methode berechneDurchschnitt(int[] werte), die den Durchschnitt aller Zahlen im Array berechnet und als double zurueckgibt. Beispiel: {10, 20, 30} -> 20.0",
+                        "Schreibe eine Methode berechneDurchschnitt(int[] werte), die den Durchschnitt aller Zahlen im uebergebenen Array berechnet und als double zurueckgibt. Ist das Array null oder leer, soll 0.0 zurueckgegeben werden.",
                         """
                         public static double berechneDurchschnitt(int[] werte) {
                             if (werte == null || werte.length == 0) return 0.0;
@@ -216,7 +240,7 @@ public class OllamaService {
                         """
                 },
                 {
-                        "Schreibe eine Methode zaehleGeradeZahlen(int[] zahlen), die alle geraden Zahlen im Array zaehlt und das Ergebnis als int zurueckgibt. Beispiel: {3, 4, 7, 8, 10} -> 3",
+                        "Schreibe eine Methode zaehleGeradeZahlen(int[] zahlen), die alle geraden Zahlen im uebergebenen Array zaehlt und die Gesamtanzahl als int zurueckgibt.",
                         """
                         public static int zaehleGeradeZahlen(int[] zahlen) {
                             int anzahl = 0;
@@ -230,7 +254,7 @@ public class OllamaService {
                         """
                 },
                 {
-                        "Schreibe eine Methode kehreUm(String text), die einen uebergebenen String zeichenweise umkehrt und zurueckgibt. Beispiel: \"Java\" -> \"avaJ\"",
+                        "Schreibe eine Methode kehreUm(String text), die einen uebergebenen String zeichenweise umkehrt und das Ergebnis als String zurueckgibt. Wird null uebergeben, soll ebenfalls null zurueckgegeben werden.",
                         """
                         public static String kehreUm(String text) {
                             if (text == null) return null;
