@@ -1,4 +1,4 @@
-# JavaTrainer Web *(Arbeitstitel)*
+﻿# JavaTrainer Web *(Arbeitstitel)*
 
 Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung auf die IHK-Abschlussprüfung (*Fachinformatiker für Anwendungsentwicklung*). Die Anwendung kombiniert ein Spring-Boot-Backend mit einer lokalen KI-Anbindung über **Ollama** und einer lokalen **SQLite-Datenbank** zur dauerhaften Speicherung des Lernfortschritts.
 
@@ -23,6 +23,24 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 ## Voraussetzungen
 
 - **Java Development Kit (JDK) 25**
-- **Ollama** (lokal installiert oder im lokalen Netzwerk erreichbar) mit einem geladenen Code-Modell, z. B.:
-  ```bash
-  ollama pull qwen2.5-coder:3b
+- **Ollama** (lokal installiert oder im lokalen Netzwerk erreichbar) mit einem geladenen Code-Modell, z. B. `ollama pull qwen2.5-coder:3b`
+
+## Installation & Start
+
+1. **Repository klonen:** `git clone https://github.com/davidbpunked/javatrainer-web.git` und in den Ordner `javatrainer-web` wechseln.
+2. **Konfiguration prüfen (`src/main/resources/application.properties`):**
+   - `server.address=0.0.0.0`
+   - `server.port=8080`
+   - `ollama.url=http://localhost:11434/api/generate`
+   - `ollama.model=qwen2.5-coder:3b`
+   - `sqlite.url=jdbc:sqlite:javatrainer.db`
+3. **Anwendung starten:** Im Projektordner `./gradlew bootRun` (unter Windows `gradlew.bat bootRun`) ausführen oder direkt über IntelliJ IDEA starten.
+4. **Im Browser öffnen:** `http://localhost:8080`
+
+## Hinweis zur lokalen Datenspeicherung
+
+Beim ersten Start der Anwendung wird automatisch die Datei **`javatrainer.db`** im Projekt- bzw. Arbeitsverzeichnis auf dem lokalen Rechner angelegt. Sämtliche Aufgaben, Code-Eingaben und Lernstände verbleiben ausschließlich lokal auf dem jeweiligen Gerät und werden nicht an externe Server übertragen (über `.gitignore` ist `*.db` zudem von der Versionskontrolle ausgeschlossen).
+
+## Status
+
+Aktives Lern- und Praxisprojekt während der Umschulung zum Fachinformatiker für Anwendungsentwicklung (*Arbeitstitel – Funktionsumfang wird laufend erweitert*).
