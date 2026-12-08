@@ -314,6 +314,163 @@
             border-top: 1px solid rgba(241, 228, 216, 0.15);
             opacity: 0.9;
         }
+
+        /* --- Warte-Overlay mit dampfender Java-Kaffeetasse --- */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 24, 25, 0.82);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .loading-overlay.visible {
+            display: flex;
+            animation: fadeInOverlay 0.2s ease-out;
+        }
+
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .loading-card {
+            background-color: var(--ink-shadow);
+            border: 1px solid rgba(216, 169, 155, 0.45);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+            border-radius: 14px;
+            padding: 28px 32px;
+            max-width: 430px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .coffee-scene {
+            position: relative;
+            width: 84px;
+            height: 86px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .steam-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .steam {
+            width: 5px;
+            height: 22px;
+            background: var(--dusty-peach);
+            border-radius: 999px;
+            opacity: 0;
+            animation: steamRise 2.2s infinite ease-in-out;
+        }
+
+        .steam:nth-child(2) {
+            animation-delay: 0.6s;
+            height: 26px;
+        }
+
+        .steam:nth-child(3) {
+            animation-delay: 1.2s;
+        }
+
+        @keyframes steamRise {
+            0% {
+                transform: translateY(8px) scaleX(1);
+                opacity: 0;
+            }
+            40% {
+                opacity: 0.85;
+            }
+            100% {
+                transform: translateY(-16px) scaleX(1.35);
+                opacity: 0;
+            }
+        }
+
+        .coffee-cup {
+            position: relative;
+            width: 54px;
+            height: 40px;
+            background: var(--cream-sky);
+            border-radius: 4px 4px 20px 20px;
+            box-shadow: inset 0 -5px 0 rgba(111, 90, 77, 0.25);
+        }
+
+        .coffee-cup::after {
+            content: "";
+            position: absolute;
+            right: -13px;
+            top: 6px;
+            width: 12px;
+            height: 20px;
+            border: 4px solid var(--cream-sky);
+            border-left: none;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .coffee-saucer {
+            width: 72px;
+            height: 6px;
+            background: var(--fog-blue);
+            border-radius: 999px;
+            margin-top: 3px;
+        }
+
+        .loading-title {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--dusty-peach);
+            letter-spacing: 0.3px;
+        }
+
+        .loading-quote {
+            font-size: 0.95rem;
+            color: var(--cream-sky);
+            line-height: 1.45;
+            min-height: 2.8em;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(241, 228, 216, 0.12);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .loading-bar-fill {
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--fog-blue), var(--dusty-peach));
+            border-radius: 999px;
+            animation: slideProgress 1.6s infinite ease-in-out;
+        }
+
+        @keyframes slideProgress {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(270%); }
+        }
+
+        .loading-timer {
+            font-size: 0.78rem;
+            color: rgba(241, 228, 216, 0.65);
+        }
     </style>
 </head>
 <body>
@@ -330,7 +487,7 @@
     <aside>
         <div class="section-title">Neue Aufgabe generieren</div>
 
-        <form th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:10px;">
+        <form id="neueAufgabeForm" th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:10px;">
             <select name="thema">
                 <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
             </select>
@@ -367,7 +524,7 @@
                         <span th:text="${a.geloest} ? '☑' : '☐'">☐</span>
                         <span th:text="${a.id + '. ' + a.thema}">1. Thema</span>
                     </span>
-                    <span class="history-meta" th:text="${a.niveau}">Grundlagen</span>
+                    <span class="history-meta" th:text="${a.niveau}">2 - Mittel</span>
                 </a>
                 <form th:action="@{/aufgaben/{id}/loeschen(id=${a.id})}" method="post" style="margin:0;">
                     <input type="hidden" name="filter" th:value="${aktiverFilter}">
@@ -383,7 +540,7 @@
     <main th:if="${aktuelleAufgabe != null}">
         <div class="task-header-bar">
             <div class="section-title" th:text="'Aktuelle Aufgabe (Thema: ' + ${aktuelleAufgabe.thema} + ')'">Aktuelle Aufgabe</div>
-            <span class="niveau-badge" th:text="'Niveau: ' + ${aktuelleAufgabe.niveau}">Niveau: Grundlagen</span>
+            <span class="niveau-badge" th:text="'Niveau: ' + ${aktuelleAufgabe.niveau}">Niveau: 2 - Mittel</span>
         </div>
 
         <div class="task-card" th:text="${aktuelleAufgabe.aufgabentext}">Aufgabentext...</div>
@@ -434,6 +591,25 @@
     Statusleiste: Bereit | Gelöst: <span th:text="${anzahlGeloest}">0</span> / <span th:text="${gesamtAnzahl}">0</span> Aufgaben
 </footer>
 
+<!-- Warte-Overlay -->
+<div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+        <div class="coffee-scene" aria-hidden="true">
+            <div class="steam-container">
+                <span class="steam"></span>
+                <span class="steam"></span>
+                <span class="steam"></span>
+            </div>
+            <div class="coffee-cup"></div>
+            <div class="coffee-saucer"></div>
+        </div>
+        <div id="loadingTitle" class="loading-title">Die Magie arbeitet gerade …</div>
+        <div id="loadingQuote" class="loading-quote">Entspanne dich vor der nächsten Aufgabe – hol dir kurz einen frischen Java-Kaffee!</div>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        <div id="loadingTimer" class="loading-timer">Läuft seit 0 Sekunden …</div>
+    </div>
+</div>
+
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const editorTextarea = document.getElementById("codeEditor");
@@ -462,10 +638,66 @@
 
             const form = document.getElementById("loesungForm");
             if (form) {
-                form.addEventListener("submit", function () {
+                form.addEventListener("submit", function (e) {
                     editor.save();
+                    const submitter = e.submitter;
+                    if (submitter && submitter.value === "check") {
+                        zeigeLadeOverlay("check");
+                    }
                 });
             }
+        }
+
+        const neueAufgabeForm = document.getElementById("neueAufgabeForm");
+        if (neueAufgabeForm) {
+            neueAufgabeForm.addEventListener("submit", function () {
+                zeigeLadeOverlay("generate");
+            });
+        }
+
+        function zeigeLadeOverlay(modus) {
+            const overlay = document.getElementById("loadingOverlay");
+            const titleEl = document.getElementById("loadingTitle");
+            const quoteEl = document.getElementById("loadingQuote");
+            const timerEl = document.getElementById("loadingTimer");
+            if (!overlay) return;
+
+            const spruecheGenerate = [
+                "Entspanne dich vor der nächsten Aufgabe – hol dir kurz einen frischen Java-Kaffee!",
+                "Die Magie arbeitet gerade: Schleifen werden geölt und Semikolons poliert …",
+                "Kurz durchatmen – gleich wartet eine frisch geschmiedete IHK-Übung auf dich.",
+                "Die JVM wärmt die Neuronen auf – beim ersten Start dauert der Kaffee einmalig etwas länger."
+            ];
+
+            const spruecheCheck = [
+                "Der virtuelle Ausbilder liest deinen Code Zeile für Zeile durch …",
+                "Klammern werden gezählt, Rückgabewerte geprüft – einen Schluck Java-Kaffee bitte!",
+                "Gleich kommt dein persönliches Feedback aus dem Maschinenraum."
+            ];
+
+            const liste = modus === "check" ? spruecheCheck : spruecheGenerate;
+            titleEl.textContent = modus === "check"
+                ? "Lösung wird geprüft …"
+                : "Die Magie arbeitet gerade …";
+            quoteEl.textContent = liste[0];
+            overlay.classList.add("visible");
+
+            let sekunden = 0;
+            let spruchIndex = 0;
+
+            setInterval(function () {
+                sekunden++;
+                timerEl.textContent = "Läuft seit " + sekunden + (sekunden === 1 ? " Sekunde …" : " Sekunden …");
+
+                if (sekunden % 5 === 0) {
+                    spruchIndex = (spruchIndex + 1) % liste.length;
+                    quoteEl.style.opacity = "0";
+                    setTimeout(function () {
+                        quoteEl.textContent = liste[spruchIndex];
+                        quoteEl.style.opacity = "1";
+                    }, 220);
+                }
+            }, 1000);
         }
 
         const solutionTextarea = document.getElementById("musterloesungViewer");

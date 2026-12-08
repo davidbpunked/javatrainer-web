@@ -75,19 +75,20 @@ public class OllamaService {
                 : String.join(" | ", bisherigeAufgaben);
         String szenario = SZENARIEN.get(ThreadLocalRandom.current().nextInt(SZENARIEN.size()));
         String niveauAnweisung = baueNiveauAnweisung(aktivesNiveau);
+        String strukturRegel = baueStrukturRegel(thema);
 
         String prompt = """
                 Du bist ein Java-Ausbilder fuer Fachinformatiker (IHK).
-                Erfinde EINE neue, eigenstaendige Java-Programmieraufgabe auf Deutsch.
+                Erfinde EINE kurze, praezise Java-Programmieraufgabe auf Deutsch.
                 - Fachthema: "%s"
                 - Schwierigkeitsstufe: "%s" (%s)
                 - Anwendungsszenario: "%s"
-                - Fordere eine konkrete Java-Methode mit Parametern und Rueckgabewert (oder bei OOP-Themen eine kompakte Klasse) – ohne Scanner und ohne main-Methode.
+                - %s
 
                 Antworte EXAKT in dieser Struktur (ohne Markdown-Sternchen **):
 
                 Aufgabe:
-                [Formuliere 3 bis 4 vollstaendige deutsche Saetze zur Aufgabenstellung inklusive Methodenname, Parametertypen und Rueckgabetyp.]
+                [Maximal 3 bis 4 kurze, klare deutsche Saetze zur Aufgabenstellung inklusive Methodenname, Parametertypen und Rueckgabetyp.]
 
                 ===MUSTERLOESUNG===
                 ```java
@@ -96,23 +97,56 @@ public class OllamaService {
 
                 Strikte Regeln:
                 - Schreibe im Teil vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
-                - Verwende deutsche Bezeichner (Klassen-, Methoden- und Variablennamen auf Deutsch).
+                - Halte den Aufgabentext kurz (unter 80 Woerter), damit danach genug Platz fuer ===MUSTERLOESUNG=== bleibt.
+                - Verwende deutsche Bezeichner (Methoden- und Variablennamen auf Deutsch).
                 - Thema "%s" und Niveau "%s" strikt einhalten.
                 - Wiederhole keine dieser bisherigen Aufgaben: %s
-                """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, thema, aktivesNiveau, historieText);
+                """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, strukturRegel, thema, aktivesNiveau, historieText);
 
-        String antwort = sendeAnOllama(aktivesModell, prompt, 850, 0.55);
+        String antwort = sendeAnOllama(aktivesModell, prompt, 1200, 0.45);
         if (antwort != null && !antwort.isBlank()) {
-            return trenneAufgabeUndLoesung(antwort);
+            String[] getrennt = trenneAufgabeUndLoesung(antwort);
+            // Sicherheitsnetz: Falls das Modell den Trenner/Codeblock vergessen hat, gezielt nachgenerieren
+            if (getrennt[1].startsWith("// Keine separate Musterloesung")) {
+                String nachgelieferteLoesung = generiereMusterloesungZuAufgabe(getrennt[0], aktivesModell);
+                if (!nachgelieferteLoesung.isBlank()) {
+                    getrennt[1] = nachgelieferteLoesung;
+                }
+            }
+            return getrennt;
         }
 
         return holeFallback(thema);
     }
 
+    private String generiereMusterloesungZuAufgabe(String aufgabentext, String modell) {
+        String prompt = """
+                Schreibe NUR die kompilierbare Java-Musterloesung fuer folgende Aufgabe (keine Erklaerung, keine main-Methode, kein Scanner):
+
+                %s
+
+                Antworte ausschliesslich mit einem ```java ... ``` Codeblock.
+                """.formatted(aufgabentext);
+
+        String antwort = sendeAnOllama(modell, prompt, 700, 0.15);
+        if (antwort == null || antwort.isBlank()) {
+            return "";
+        }
+        return bereinigeCodeBlock(antwort);
+    }
+
+    private String baueStrukturRegel(String thema) {
+        String norm = thema.toLowerCase(Locale.ROOT);
+        if (norm.contains("oop") || norm.contains("vererbung")) {
+            return "Fordere EINE kompakte Java-Klasse mit Attributen, Konstruktor und 1 bis 2 Methoden (ohne Scanner und ohne main-Methode).";
+        }
+        return "Fordere genau EINE statische Java-Methode mit Parametern und Rueckgabewert – erfinde KEINE eigenen Klassen, KEINE inneren Klassen, KEINE Listen von Objekten, KEINEN Scanner und KEINE main-Methode.";
+    }
+
     private String baueNiveauAnweisung(String niveau) {
         String norm = niveau.toLowerCase(Locale.ROOT);
         if (norm.contains("leicht")) {
-            return "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, keine verschachtelten Strukturen, keine komplexen Sonderfaelle.";
+            return "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, nur primitive Datentypen oder String/Array, keine verschachtelten Strukturen.";
         } else if (norm.contains("ihk")) {
             return "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
         } else if (norm.contains("schwer")) {
