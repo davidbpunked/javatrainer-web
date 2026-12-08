@@ -57,21 +57,24 @@ public class OllamaService {
 
         String prompt = """
                 Du bist ein erfahrener Java-Ausbilder fuer Fachinformatiker (IHK).
-                Erstelle EINE praxisnahe, kompakte Java-Programmieraufgabe auf Deutsch zum Thema: "%s".
+                Erstelle EINE kompakte, praxisnahe Java-Programmieraufgabe auf Deutsch, die sich AUSSCHLIESSLICH um das gewaehlte Thema "%s" dreht.
                 Halte dich strikt an dieses Ausgabeformat ohne Markdown-Sternchen (**):
 
                 Aufgabe:
-                <3 bis 4 Saetze Aufgabenbeschreibung mit konkreten Methoden-/Klassennamen und einem kurzen Beispiel>
+                <Maximal 4 Saetze oder 3 kurze Stichpunkte: klare Aufgabenbeschreibung mit genau einer Methode oder Klasse und einem kurzen Eingabe-/Ausgabe-Beispiel>
 
                 ---LOESUNG---
-                <Nur der reine, kompilierbare Java-Code der Musterloesung, ohne Erklaerungstext und ohne Wiederholung>
+                <Nur der reine, kompilierbare Java-Code der Musterloesung, ohne Erklaerungstext>
 
-                Regeln:
+                Strikte Regeln:
+                - Die Aufgabe MUSS fachlich zum Thema "%s" passen (erstelle z. B. keine reine Getter/Setter-Klassenaufgabe, wenn Schleifen, Arrays oder Exceptions gewaehlt wurden).
+                - Liste NIEMALS einzelne Getter- oder Setter-Methoden nacheinander auf.
+                - Halte den Aufgabentext kurz (unter 80 Woerter), damit genug Platz fuer ---LOESUNG--- bleibt.
                 - Wiederhole keine dieser Aufgaben: %s
-                - Schreibe im Teil vor ---LOESUNG--- KEINEN Loesungscode.
-                """.formatted(thema, historieText);
+                - Schreibe vor ---LOESUNG--- KEINEN Java-Code.
+                """.formatted(thema, thema, historieText);
 
-        String antwort = sendeAnOllama(aktivesModell, prompt, 500, 0.4);
+        String antwort = sendeAnOllama(aktivesModell, prompt, 850, 0.35);
         if (antwort != null && !antwort.isBlank()) {
             return trenneAufgabeUndLoesung(antwort);
         }
@@ -149,7 +152,7 @@ public class OllamaService {
                 - Gib nur dann einen konkreten Hinweis, wenn wirklich etwas fehlt oder ein Syntax-/Logikfehler vorliegt.
                 """.formatted(aufgabe, musterloesung, userCode);
 
-        String feedback = sendeAnOllama(aktivesModell, prompt, 220, 0.1);
+        String feedback = sendeAnOllama(aktivesModell, prompt, 240, 0.1);
         if (feedback != null && !feedback.isBlank()) {
             return feedback.replace("**", "").trim();
         }
@@ -166,7 +169,8 @@ public class OllamaService {
                     "options": {
                         "num_predict": %d,
                         "num_ctx": 2048,
-                        "temperature": %s
+                        "temperature": %s,
+                        "repeat_penalty": 1.18
                     }
                 }
                 """.formatted(
