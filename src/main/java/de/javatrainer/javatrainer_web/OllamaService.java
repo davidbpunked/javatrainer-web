@@ -58,19 +58,29 @@ public class OllamaService {
     }
 
     /**
-     * Liefert String[2]: [0] = Aufgabentext, [1] = Musterloesung
+     * Abwaertskompatibler Aufruf mit Standard-Niveau "Grundlagen".
      */
     public String[] generiereAufgabeMitLoesung(String thema, String modell, List<String> bisherigeAufgaben) {
+        return generiereAufgabeMitLoesung(thema, "Grundlagen", modell, bisherigeAufgaben);
+    }
+
+    /**
+     * Liefert String[2]: [0] = Aufgabentext, [1] = Musterloesung
+     */
+    public String[] generiereAufgabeMitLoesung(String thema, String niveau, String modell, List<String> bisherigeAufgaben) {
         String aktivesModell = (modell == null || modell.isBlank()) ? defaultModel : modell.trim();
+        String aktivesNiveau = (niveau == null || niveau.isBlank()) ? "Grundlagen" : niveau.trim();
         String historieText = bisherigeAufgaben.isEmpty()
                 ? "Keine"
                 : String.join(" | ", bisherigeAufgaben);
         String szenario = SZENARIEN.get(ThreadLocalRandom.current().nextInt(SZENARIEN.size()));
+        String niveauAnweisung = baueNiveauAnweisung(aktivesNiveau);
 
         String prompt = """
                 Du bist ein Java-Ausbilder fuer Fachinformatiker (IHK).
                 Erfinde EINE neue, eigenstaendige Java-Programmieraufgabe auf Deutsch.
                 - Fachthema: "%s"
+                - Schwierigkeitsstufe: "%s" (%s)
                 - Anwendungsszenario: "%s"
                 - Fordere eine konkrete Java-Methode mit Parametern und Rueckgabewert (oder bei OOP-Themen eine kompakte Klasse) – ohne Scanner und ohne main-Methode.
 
@@ -87,9 +97,9 @@ public class OllamaService {
                 Strikte Regeln:
                 - Schreibe im Teil vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
                 - Verwende deutsche Bezeichner (Klassen-, Methoden- und Variablennamen auf Deutsch).
-                - Thema "%s" strikt einhalten.
+                - Thema "%s" und Niveau "%s" strikt einhalten.
                 - Wiederhole keine dieser bisherigen Aufgaben: %s
-                """.formatted(thema, szenario, thema, historieText);
+                """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, thema, aktivesNiveau, historieText);
 
         String antwort = sendeAnOllama(aktivesModell, prompt, 850, 0.55);
         if (antwort != null && !antwort.isBlank()) {
@@ -97,6 +107,19 @@ public class OllamaService {
         }
 
         return holeFallback(thema);
+    }
+
+    private String baueNiveauAnweisung(String niveau) {
+        return switch (niveau.toLowerCase(Locale.ROOT)) {
+            case "einsteiger" ->
+                    "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, keine verschachtelten Strukturen, keine komplexen Sonderfaelle.";
+            case "ihk-pruefungsniveau", "ihk-prüfungsniveau" ->
+                    "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
+            case "fortgeschritten" ->
+                    "Anspruchsvolle Aufgabe mit mehrstufiger Fachlogik, verschachtelten Kontrollstrukturen oder mehrteiliger Datenauswertung bzw. OOP-Zusammenwirken.";
+            default ->
+                    "Solide Uebungsaufgabe mittlerer Komplexitaet mit 2 bis 3 zusammenhaengenden Verarbeitungsschritten und ueblichen Randfaellen.";
+        };
     }
 
     private String[] trenneAufgabeUndLoesung(String rohtext) {

@@ -4,6 +4,7 @@ public class Aufgabe {
 
     private Long id;
     private String thema;
+    private String niveau;
     private String aufgabentext;
     private String musterloesung;
     private String eigenerCode;
@@ -11,8 +12,13 @@ public class Aufgabe {
     private boolean geloest;
 
     public Aufgabe(Long id, String thema, String aufgabentext, String musterloesung) {
+        this(id, thema, "Grundlagen", aufgabentext, musterloesung);
+    }
+
+    public Aufgabe(Long id, String thema, String niveau, String aufgabentext, String musterloesung) {
         this.id = id;
         this.thema = thema;
+        this.niveau = (niveau == null || niveau.isBlank()) ? "Grundlagen" : niveau;
         this.aufgabentext = aufgabentext;
         this.musterloesung = musterloesung;
         this.eigenerCode = "// Schreibe hier deine Java-Loesung...\n";
@@ -34,6 +40,14 @@ public class Aufgabe {
 
     public void setThema(String thema) {
         this.thema = thema;
+    }
+
+    public String getNiveau() {
+        return niveau;
+    }
+
+    public void setNiveau(String niveau) {
+        this.niveau = niveau;
     }
 
     public String getAufgabentext() {

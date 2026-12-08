@@ -16,6 +16,8 @@ public class AufgabenController {
     private final List<Aufgabe> aufgaben = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1);
     private Long ausgewaehlteId = null;
+    private String ausgewaehltesNiveau = "Grundlagen";
+    private String ausgewaehltesModell;
 
     private static final List<String> THEMEN = List.of(
             "Schleifen und Bedingungen",
@@ -28,11 +30,21 @@ public class AufgabenController {
             "Java NIO File-I/O"
     );
 
+    private static final List<String> NIVEAUS = List.of(
+            "Einsteiger",
+            "Grundlagen",
+            "IHK-Prüfungsniveau",
+            "Fortgeschritten"
+    );
+
     public AufgabenController(OllamaService ollamaService) {
         this.ollamaService = ollamaService;
+        this.ausgewaehltesModell = ollamaService.getDefaultModel();
+
         Aufgabe start = new Aufgabe(
                 idGenerator.getAndIncrement(),
                 "Vererbung und Interfaces",
+                "Grundlagen",
                 "Erstelle eine Klasse Student, die von Person erbt, eine private Matrikelnummer (String) speichert und diese im Konstruktor initialisiert.",
                 """
                 public class Student extends Person {
@@ -76,12 +88,14 @@ public class AufgabenController {
         long anzahlGeloest = aufgaben.stream().filter(Aufgabe::isGeloest).count();
 
         model.addAttribute("themen", THEMEN);
+        model.addAttribute("niveaus", NIVEAUS);
+        model.addAttribute("aktuellesNiveau", ausgewaehltesNiveau);
         model.addAttribute("aufgaben", gefilterteAufgaben);
         model.addAttribute("gesamtAnzahl", aufgaben.size());
         model.addAttribute("aktuelleAufgabe", aktuelleAufgabe);
         model.addAttribute("aktiverFilter", filter);
         model.addAttribute("anzahlGeloest", anzahlGeloest);
-        model.addAttribute("defaultModel", ollamaService.getDefaultModel());
+        model.addAttribute("defaultModel", ausgewaehltesModell);
         model.addAttribute("ollamaUrl", ollamaService.getOllamaUrl());
 
         return "index";
@@ -91,15 +105,21 @@ public class AufgabenController {
     @PostMapping("/aufgaben/neu")
     public String neueAufgabe(
             @RequestParam String thema,
+            @RequestParam(defaultValue = "Grundlagen") String niveau,
             @RequestParam(required = false) String modell,
             RedirectAttributes redirectAttributes) {
 
+        this.ausgewaehltesNiveau = niveau;
+        if (modell != null && !modell.isBlank()) {
+            this.ausgewaehltesModell = modell.trim();
+        }
+
         List<String> historie = aufgaben.stream()
-                .map(a -> a.getThema() + ": " + a.getAufgabentext().lines().findFirst().orElse(""))
+                .map(a -> a.getThema() + " (" + a.getNiveau() + "): " + a.getAufgabentext().lines().findFirst().orElse(""))
                 .toList();
 
-        String[] generiert = ollamaService.generiereAufgabeMitLoesung(thema, modell, historie);
-        Aufgabe neu = new Aufgabe(idGenerator.getAndIncrement(), thema, generiert[0], generiert[1]);
+        String[] generiert = ollamaService.generiereAufgabeMitLoesung(thema, niveau, ausgewaehltesModell, historie);
+        Aufgabe neu = new Aufgabe(idGenerator.getAndIncrement(), thema, niveau, generiert[0], generiert[1]);
         aufgaben.add(neu);
         ausgewaehlteId = neu.getId();
 
@@ -118,6 +138,8 @@ public class AufgabenController {
             @RequestParam(defaultValue = "ALLE") String filter,
             RedirectAttributes redirectAttributes) {
 
+        String pruefModell = (modell != null && !modell.isBlank()) ? modell.trim() : ausgewaehltesModell;
+
         aufgaben.stream()
                 .filter(a -> a.getId().equals(id))
                 .findFirst()
@@ -129,7 +151,7 @@ public class AufgabenController {
                                 a.getAufgabentext(),
                                 a.getMusterloesung(),
                                 eigenerCode,
-                                modell
+                                pruefModell
                         );
                         a.setKiFeedback(feedback);
                     }
