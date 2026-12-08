@@ -5,16 +5,13 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Controller
 public class AufgabenController {
 
     private final OllamaService ollamaService;
-    private final List<Aufgabe> aufgaben = new ArrayList<>();
-    private final AtomicLong idGenerator = new AtomicLong(1);
+    private final AufgabenRepository aufgabenRepository;
     private Long ausgewaehlteId = null;
     private String ausgewaehltesNiveau = "2 - Mittel";
     private String ausgewaehltesModell;
@@ -37,28 +34,10 @@ public class AufgabenController {
             "4 - Schwer"
     );
 
-    public AufgabenController(OllamaService ollamaService) {
+    public AufgabenController(OllamaService ollamaService, AufgabenRepository aufgabenRepository) {
         this.ollamaService = ollamaService;
+        this.aufgabenRepository = aufgabenRepository;
         this.ausgewaehltesModell = ollamaService.getDefaultModel();
-
-        Aufgabe start = new Aufgabe(
-                idGenerator.getAndIncrement(),
-                "Vererbung und Interfaces",
-                "2 - Mittel",
-                "Erstelle eine Klasse Student, die von Person erbt, eine private Matrikelnummer (String) speichert und diese im Konstruktor initialisiert.",
-                """
-                public class Student extends Person {
-                    private String matrikelnummer;
-
-                    public Student(String name, String matrikelnummer) {
-                        super(name);
-                        this.matrikelnummer = matrikelnummer;
-                    }
-                }
-                """
-        );
-        aufgaben.add(start);
-        ausgewaehlteId = start.getId();
     }
 
     // READ: Hauptseite mit optionalem Themenfilter anzeigen
@@ -72,9 +51,10 @@ public class AufgabenController {
             ausgewaehlteId = id;
         }
 
+        List<Aufgabe> alleAufgaben = aufgabenRepository.findeAlle();
         List<Aufgabe> gefilterteAufgaben = "ALLE".equals(filter)
-                ? aufgaben
-                : aufgaben.stream().filter(a -> a.getThema().equals(filter)).toList();
+                ? alleAufgaben
+                : alleAufgaben.stream().filter(a -> a.getThema().equals(filter)).toList();
 
         Aufgabe aktuelleAufgabe = gefilterteAufgaben.stream()
                 .filter(a -> a.getId().equals(ausgewaehlteId))
@@ -85,13 +65,13 @@ public class AufgabenController {
             ausgewaehlteId = aktuelleAufgabe.getId();
         }
 
-        long anzahlGeloest = aufgaben.stream().filter(Aufgabe::isGeloest).count();
+        long anzahlGeloest = alleAufgaben.stream().filter(Aufgabe::isGeloest).count();
 
         model.addAttribute("themen", THEMEN);
         model.addAttribute("niveaus", NIVEAUS);
         model.addAttribute("aktuellesNiveau", ausgewaehltesNiveau);
         model.addAttribute("aufgaben", gefilterteAufgaben);
-        model.addAttribute("gesamtAnzahl", aufgaben.size());
+        model.addAttribute("gesamtAnzahl", alleAufgaben.size());
         model.addAttribute("aktuelleAufgabe", aktuelleAufgabe);
         model.addAttribute("aktiverFilter", filter);
         model.addAttribute("anzahlGeloest", anzahlGeloest);
@@ -101,7 +81,7 @@ public class AufgabenController {
         return "index";
     }
 
-    // CREATE: Neue Aufgabe per Ollama generieren
+    // CREATE: Neue Aufgabe per Ollama generieren und in SQLite speichern
     @PostMapping("/aufgaben/neu")
     public String neueAufgabe(
             @RequestParam String thema,
@@ -114,20 +94,21 @@ public class AufgabenController {
             this.ausgewaehltesModell = modell.trim();
         }
 
-        List<String> historie = aufgaben.stream()
+        List<String> historie = aufgabenRepository.findeAlle().stream()
                 .map(a -> a.getThema() + " (" + a.getNiveau() + "): " + a.getAufgabentext().lines().findFirst().orElse(""))
                 .toList();
 
         String[] generiert = ollamaService.generiereAufgabeMitLoesung(thema, niveau, ausgewaehltesModell, historie);
-        Aufgabe neu = new Aufgabe(idGenerator.getAndIncrement(), thema, niveau, generiert[0], generiert[1]);
-        aufgaben.add(neu);
+        Aufgabe neu = aufgabenRepository.speichereNeueAufgabe(
+                new Aufgabe(null, thema, niveau, generiert[0], generiert[1])
+        );
         ausgewaehlteId = neu.getId();
 
         redirectAttributes.addAttribute("filter", "ALLE");
         return "redirect:/";
     }
 
-    // UPDATE: Code, Status und optional KI-Check speichern
+    // UPDATE: Code, Status und optional KI-Check in SQLite speichern
     @PostMapping("/aufgaben/{id}/speichern")
     public String speichern(
             @PathVariable Long id,
@@ -140,38 +121,35 @@ public class AufgabenController {
 
         String pruefModell = (modell != null && !modell.isBlank()) ? modell.trim() : ausgewaehltesModell;
 
-        aufgaben.stream()
-                .filter(a -> a.getId().equals(id))
-                .findFirst()
-                .ifPresent(a -> {
-                    a.setEigenerCode(eigenerCode);
-                    a.setGeloest(geloest);
-                    if ("check".equals(aktion)) {
-                        String feedback = ollamaService.pruefeLoesung(
-                                a.getAufgabentext(),
-                                a.getMusterloesung(),
-                                eigenerCode,
-                                pruefModell
-                        );
-                        a.setKiFeedback(feedback);
-                    }
-                });
+        aufgabenRepository.findeNachId(id).ifPresent(a -> {
+            String aktuellesFeedback = a.getKiFeedback();
+            if ("check".equals(aktion)) {
+                aktuellesFeedback = ollamaService.pruefeLoesung(
+                        a.getAufgabentext(),
+                        a.getMusterloesung(),
+                        eigenerCode,
+                        pruefModell
+                );
+            }
+            aufgabenRepository.aktualisiereBearbeitung(id, eigenerCode, aktuellesFeedback, geloest);
+        });
 
         ausgewaehlteId = id;
         redirectAttributes.addAttribute("filter", filter);
         return "redirect:/";
     }
 
-    // DELETE: Aufgabe aus der Historie entfernen
+    // DELETE: Aufgabe aus SQLite entfernen
     @PostMapping("/aufgaben/{id}/loeschen")
     public String loeschen(
             @PathVariable Long id,
             @RequestParam(defaultValue = "ALLE") String filter,
             RedirectAttributes redirectAttributes) {
 
-        aufgaben.removeIf(a -> a.getId().equals(id));
+        aufgabenRepository.loescheNachId(id);
         if (id.equals(ausgewaehlteId)) {
-            ausgewaehlteId = aufgaben.isEmpty() ? null : aufgaben.get(aufgaben.size() - 1).getId();
+            List<Aufgabe> verbleibende = aufgabenRepository.findeAlle();
+            ausgewaehlteId = verbleibende.isEmpty() ? null : verbleibende.get(verbleibende.size() - 1).getId();
         }
         redirectAttributes.addAttribute("filter", filter);
         return "redirect:/";

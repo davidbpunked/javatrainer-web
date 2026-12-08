@@ -35,3 +35,9 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Lokale SQLite-Datenbank
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
