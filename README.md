@@ -16,50 +16,64 @@ Eine interaktive Spring-Boot-Webanwendung zur IHK-Prüfungsvorbereitung (*Fachin
 - **KI-Integration:** Ollama REST-API (`java.net.http.HttpClient`, lokales Modell `qwen2.5-coder:3b`)
 - **Frontend:** HTML5, CSS3 (Custom Theme), Thymeleaf, CodeMirror 5
 
-## Voraussetzungen & Start
+---
 
-### 1. Systemvoraussetzungen installieren
+## Installation & Start – Windows (PowerShell)
 
-#### Windows (PowerShell)
-```powershell
-winget install EclipseAdoptium.Temurin.25.JDK
-winget install Ollama.Ollama
-```
-*(Nach der Installation ein neues PowerShell-Fenster öffnen, damit `java` und `ollama` im `PATH` verfügbar sind.)*
+1. **JDK 25 und Ollama installieren:**
+   ```powershell
+   winget install EclipseAdoptium.Temurin.25.JDK
+   winget install Ollama.Ollama
+   ```
+   *(Anschließend ein neues PowerShell-Fenster öffnen, damit `java` und `ollama` im `PATH` verfügbar sind.)*
 
-#### Linux (Bash)
-* **JDK 25** über den Paketmanager deiner Distribution (z. B. `dnf` / `apt`) oder [Adoptium Temurin](https://adoptium.net/) installieren.
-* **Ollama** installieren:
-  ```bash
-  curl -fsSL [https://ollama.com/install.sh](https://ollama.com/install.sh) | sh
-  ```
+2. **Sprachmodell herunterladen:**
+   ```powershell
+   ollama pull qwen2.5-coder:3b
+   ```
 
-### 2. Sprachmodell laden (Windows & Linux)
-```bash
-ollama pull qwen2.5-coder:3b
-```
+3. **Repository klonen und starten:**
+   ```powershell
+   git clone [https://github.com/davidbpunked/javatrainer-web.git](https://github.com/davidbpunked/javatrainer-web.git)
+   cd javatrainer-web
+   .\gradlew.bat bootRun
+   ```
 
-### 3. Repository klonen & starten
+4. **Im Browser öffnen:**
+   `http://localhost:8080` aufrufen.
 
-#### Windows (PowerShell)
-```powershell
-git clone [https://github.com/davidbpunked/javatrainer-web.git](https://github.com/davidbpunked/javatrainer-web.git)
-cd javatrainer-web
-.\gradlew.bat bootRun
-```
+---
 
-#### Linux (Bash)
-```bash
-git clone [https://github.com/davidbpunked/javatrainer-web.git](https://github.com/davidbpunked/javatrainer-web.git)
-cd javatrainer-web
-chmod +x gradlew
-./gradlew bootRun
-```
+## Installation & Start – Linux (Bash)
 
-### 4. Anwendung öffnen
-Im Browser **`http://localhost:8080`** aufrufen.
+1. **JDK 25 und Ollama installieren:**
+   - **JDK 25** über den Paketmanager deiner Distribution (z. B. `dnf` / `apt`) oder [Adoptium Temurin](https://adoptium.net/) installieren.
+   - **Ollama** installieren:
+     ```bash
+     curl -fsSL [https://ollama.com/install.sh](https://ollama.com/install.sh) | sh
+     ```
 
-*(Optional: Falls Ollama auf einem separaten Server im Netzwerk läuft, kann die Ziel-URL in `src/main/resources/application.properties` über `ollama.url` angepasst werden.)*
+2. **Sprachmodell herunterladen:**
+   ```bash
+   ollama pull qwen2.5-coder:3b
+   ```
+
+3. **Repository klonen und starten:**
+   ```bash
+   git clone [https://github.com/davidbpunked/javatrainer-web.git](https://github.com/davidbpunked/javatrainer-web.git)
+   cd javatrainer-web
+   chmod +x gradlew
+   ./gradlew bootRun
+   ```
+
+4. **Im Browser öffnen:**
+   `http://localhost:8080` aufrufen.
+
+---
+
+## Optionale Konfiguration
+
+Falls Ollama auf einem separaten Rechner oder Server im lokalen Netzwerk läuft, kann die Ziel-Adresse in `src/main/resources/application.properties` über `ollama.url` angepasst werden (Standard: `http://localhost:11434`).
 
 ## Geplante Erweiterungen
 
