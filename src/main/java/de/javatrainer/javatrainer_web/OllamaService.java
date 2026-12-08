@@ -58,10 +58,10 @@ public class OllamaService {
     }
 
     /**
-     * Abwaertskompatibler Aufruf mit Standard-Niveau "Grundlagen".
+     * Abwaertskompatibler Aufruf mit Standard-Niveau "2 - Mittel".
      */
     public String[] generiereAufgabeMitLoesung(String thema, String modell, List<String> bisherigeAufgaben) {
-        return generiereAufgabeMitLoesung(thema, "Grundlagen", modell, bisherigeAufgaben);
+        return generiereAufgabeMitLoesung(thema, "2 - Mittel", modell, bisherigeAufgaben);
     }
 
     /**
@@ -69,7 +69,7 @@ public class OllamaService {
      */
     public String[] generiereAufgabeMitLoesung(String thema, String niveau, String modell, List<String> bisherigeAufgaben) {
         String aktivesModell = (modell == null || modell.isBlank()) ? defaultModel : modell.trim();
-        String aktivesNiveau = (niveau == null || niveau.isBlank()) ? "Grundlagen" : niveau.trim();
+        String aktivesNiveau = (niveau == null || niveau.isBlank()) ? "2 - Mittel" : niveau.trim();
         String historieText = bisherigeAufgaben.isEmpty()
                 ? "Keine"
                 : String.join(" | ", bisherigeAufgaben);
@@ -110,16 +110,15 @@ public class OllamaService {
     }
 
     private String baueNiveauAnweisung(String niveau) {
-        return switch (niveau.toLowerCase(Locale.ROOT)) {
-            case "einsteiger" ->
-                    "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, keine verschachtelten Strukturen, keine komplexen Sonderfaelle.";
-            case "ihk-pruefungsniveau", "ihk-prüfungsniveau" ->
-                    "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
-            case "fortgeschritten" ->
-                    "Anspruchsvolle Aufgabe mit mehrstufiger Fachlogik, verschachtelten Kontrollstrukturen oder mehrteiliger Datenauswertung bzw. OOP-Zusammenwirken.";
-            default ->
-                    "Solide Uebungsaufgabe mittlerer Komplexitaet mit 2 bis 3 zusammenhaengenden Verarbeitungsschritten und ueblichen Randfaellen.";
-        };
+        String norm = niveau.toLowerCase(Locale.ROOT);
+        if (norm.contains("leicht")) {
+            return "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, keine verschachtelten Strukturen, keine komplexen Sonderfaelle.";
+        } else if (norm.contains("ihk")) {
+            return "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
+        } else if (norm.contains("schwer")) {
+            return "Anspruchsvolle Aufgabe mit mehrstufiger Fachlogik, verschachtelten Kontrollstrukturen oder mehrteiliger Datenauswertung bzw. OOP-Zusammenwirken.";
+        }
+        return "Solide Uebungsaufgabe mittlerer Komplexitaet mit 2 bis 3 zusammenhaengenden Verarbeitungsschritten und ueblichen Randfaellen.";
     }
 
     private String[] trenneAufgabeUndLoesung(String rohtext) {

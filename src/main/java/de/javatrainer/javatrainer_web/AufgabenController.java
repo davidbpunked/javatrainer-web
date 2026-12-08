@@ -16,7 +16,7 @@ public class AufgabenController {
     private final List<Aufgabe> aufgaben = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1);
     private Long ausgewaehlteId = null;
-    private String ausgewaehltesNiveau = "Grundlagen";
+    private String ausgewaehltesNiveau = "2 - Mittel";
     private String ausgewaehltesModell;
 
     private static final List<String> THEMEN = List.of(
@@ -31,10 +31,10 @@ public class AufgabenController {
     );
 
     private static final List<String> NIVEAUS = List.of(
-            "Einsteiger",
-            "Grundlagen",
-            "IHK-Prüfungsniveau",
-            "Fortgeschritten"
+            "1 - Leicht",
+            "2 - Mittel",
+            "3 - IHK-Prüfungsniveau",
+            "4 - Schwer"
     );
 
     public AufgabenController(OllamaService ollamaService) {
@@ -44,7 +44,7 @@ public class AufgabenController {
         Aufgabe start = new Aufgabe(
                 idGenerator.getAndIncrement(),
                 "Vererbung und Interfaces",
-                "Grundlagen",
+                "2 - Mittel",
                 "Erstelle eine Klasse Student, die von Person erbt, eine private Matrikelnummer (String) speichert und diese im Konstruktor initialisiert.",
                 """
                 public class Student extends Person {
@@ -105,7 +105,7 @@ public class AufgabenController {
     @PostMapping("/aufgaben/neu")
     public String neueAufgabe(
             @RequestParam String thema,
-            @RequestParam(defaultValue = "Grundlagen") String niveau,
+            @RequestParam(defaultValue = "2 - Mittel") String niveau,
             @RequestParam(required = false) String modell,
             RedirectAttributes redirectAttributes) {
 
