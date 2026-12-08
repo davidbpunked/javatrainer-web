@@ -41,6 +41,15 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 
 Beim ersten Start der Anwendung wird automatisch die Datei **`javatrainer.db`** im Projekt- bzw. Arbeitsverzeichnis auf dem lokalen Rechner angelegt. Sämtliche Aufgaben, Code-Eingaben und Lernstände verbleiben ausschließlich lokal auf dem jeweiligen Gerät und werden nicht an externe Server übertragen (über `.gitignore` ist `*.db` zudem von der Versionskontrolle ausgeschlossen).
 
+## Geplante Meilensteine (Roadmap)
+
+- [x] **Grundgerüst & KI-Aufgabengenerierung:** Spring-Boot-Web-UI mit CodeMirror-Editor, Themenauswahl und lokaler Ollama-Anbindung
+- [x] **Lokale SQLite-Persistenz:** Dauerhafte Speicherung von Aufgaben, eigenem Code, KI-Feedback und Lösungsstatus in `javatrainer.db`
+- [ ] **Echter Java-Compiler-Check (`javac`):** Automatische Prüfung eingereichter Lösungen auf echte Syntax- und Typfehler vor oder ergänzend zum KI-Feedback
+- [ ] **Lern-Statistiken & Fortschritts-Dashboard:** Themen- und niveauabhängige Auswertung der gelösten Aufgaben zur gezielten IHK-Prüfungsvorbereitung
+- [ ] **Ollama-Status & Modell-Dropdown:** Live-Verbindungsanzeige zum konfigurierten Ollama-Server sowie dynamische Auswahl installierter Modelle (`/api/tags`)
+- [ ] **Wiederholungsmodus & Export:** Gezieltes Wiederholen älterer Aufgaben sowie JSON-/Markdown-Export des eigenen Lernstands
+
 ## Status
 
 Aktives Lern- und Praxisprojekt während der Umschulung zum Fachinformatiker für Anwendungsentwicklung (*Arbeitstitel – Funktionsumfang wird laufend erweitert*).
