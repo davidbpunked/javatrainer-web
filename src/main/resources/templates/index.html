@@ -166,6 +166,18 @@
             align-items: center;
         }
 
+        .error-toast {
+            background: rgba(217, 83, 79, 0.22);
+            border-bottom: 1px solid rgba(217, 83, 79, 0.55);
+            color: #ffb8b5;
+            padding: 10px 24px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
         .container {
             display: grid;
             grid-template-columns: 350px 1fr;
@@ -223,7 +235,7 @@
             color: var(--cream-sky);
         }
 
-        select, input[type="text"] {
+        select, input[type="text"], textarea.ticket-textarea {
             width: 100%;
             padding: 10px 12px;
             border-radius: 7px;
@@ -235,7 +247,7 @@
 
         select { cursor: pointer; }
 
-        select:focus, input[type="text"]:focus {
+        select:focus, input[type="text"]:focus, textarea.ticket-textarea:focus {
             outline: none;
             border-color: var(--dusty-peach);
         }
@@ -439,7 +451,6 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
         }
 
-        /* Eigenes IntelliJ-inspiriertes Theme für CodeMirror in deiner Farbpalette */
         .CodeMirror {
             height: 290px;
             background-color: var(--ink-shadow) !important;
@@ -465,7 +476,6 @@
             font-weight: bold;
         }
 
-        /* Java Syntax-Farben */
         .cm-keyword { color: #D8A99B !important; font-weight: 600; }
         .cm-type, .cm-variable-3 { color: #8FB3D1 !important; }
         .cm-def { color: #F7D488 !important; }
@@ -519,6 +529,53 @@
             border-radius: 8px;
             line-height: 1.55;
             font-size: 0.98rem;
+        }
+
+        /* --- Tester-Ticket Panel (Discord Webhook) --- */
+        details.ticket-panel {
+            background-color: rgba(42, 36, 38, 0.88);
+            border: 1px solid rgba(216, 169, 155, 0.35);
+            border-radius: 8px;
+            padding: 12px 16px;
+        }
+
+        details.ticket-panel summary {
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.94rem;
+            color: var(--dusty-peach);
+            user-select: none;
+        }
+
+        .ticket-body {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(241, 228, 216, 0.14);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ticket-hint {
+            font-size: 0.85rem;
+            color: rgba(241, 228, 216, 0.82);
+            line-height: 1.4;
+        }
+
+        .ticket-row {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 750px) {
+            .ticket-row { grid-template-columns: 1fr; }
+        }
+
+        textarea.ticket-textarea {
+            min-height: 74px;
+            resize: vertical;
+            font-family: inherit;
         }
 
         .actions-bar {
@@ -730,6 +787,10 @@
     <span th:text="'✓ ' + ${systemMeldung}">Systemmeldung</span>
 </div>
 
+<div class="error-toast" th:if="${fehlerMeldung != null}">
+    <span th:text="'⚠ ' + ${fehlerMeldung}">Fehlermeldung</span>
+</div>
+
 <div id="mainContainer" class="container">
     <aside>
         <div class="sidebar-card">
@@ -738,7 +799,7 @@
             <form id="neueAufgabeForm" th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:13px;">
                 <div class="field-group">
                     <label class="field-label" for="themaSelect">Fachthema</label>
-                    <select id="themaSelect" name="thema" title="Wählt das Skriptkapitel für die nächste Aufgabe">
+                    <select id="themaSelect" name="thema" title="Wählt das Fachthema für die nächste Aufgabe">
                         <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
                     </select>
                 </div>
@@ -873,6 +934,26 @@
                 </div>
             </div>
         </form>
+
+        <details class="ticket-panel" th:if="${ticketAktiv}">
+            <summary>🐛 Problem mit dieser Aufgabe oder Bewertung melden (Discord-Ticket)</summary>
+            <div class="ticket-body">
+                <p class="ticket-hint">
+                    Sendet diese Aufgabe inklusive Musterlösung, deinem aktuellen Code und dem KI-Feedback direkt als Ticket an Discord.
+                </p>
+                <form th:action="@{/aufgaben/{id}/melden(id=${aktuelleAufgabe.id})}" method="post" style="display:flex; flex-direction:column; gap:10px;">
+                    <input type="hidden" name="filter" th:value="${aktiverFilter}">
+                    <input type="hidden" id="ticketModellInput" name="modell" th:value="${defaultModel}">
+                    <div class="ticket-row">
+                        <input type="text" name="testerName" placeholder="Dein Name / Kürzel (optional)">
+                        <textarea name="kommentar" class="ticket-textarea" required placeholder="Was war unklar, unvollständig oder falsch? (z. B. Musterlösung verlangt println, steht aber nicht in der Aufgabe)"></textarea>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end;">
+                        <button type="submit" class="btn-secondary">Ticket an Discord senden</button>
+                    </div>
+                </form>
+            </div>
+        </details>
     </main>
 
     <main th:if="${aktuelleAufgabe == null}">
@@ -926,6 +1007,7 @@
         const modellSelect = document.getElementById("modellSelect");
         const headerActiveModel = document.getElementById("headerActiveModel");
         const loesungModellInput = document.getElementById("loesungModellInput");
+        const ticketModellInput = document.getElementById("ticketModellInput");
         const refreshOllamaBtn = document.getElementById("refreshOllamaBtn");
         const ollamaStatusBadge = document.getElementById("ollamaStatusBadge");
         const ollamaStatusText = document.getElementById("ollamaStatusText");
@@ -934,6 +1016,7 @@
             if (!modellName) return;
             if (headerActiveModel) headerActiveModel.textContent = modellName;
             if (loesungModellInput) loesungModellInput.value = modellName;
+            if (ticketModellInput) ticketModellInput.value = modellName;
         }
 
         if (modellSelect) {
@@ -1006,8 +1089,8 @@
             if (form) {
                 form.addEventListener("submit", function (e) {
                     editor.save();
-                    if (modellSelect && loesungModellInput) {
-                        loesungModellInput.value = modellSelect.value;
+                    if (modellSelect) {
+                        synchronisiereModell(modellSelect.value);
                     }
                     const submitter = e.submitter;
                     if (submitter && submitter.value === "check") {

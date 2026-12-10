@@ -12,6 +12,7 @@ public class AufgabenController {
 
     private final OllamaService ollamaService;
     private final AufgabenRepository aufgabenRepository;
+    private final DiscordTicketService discordTicketService;
     private Long ausgewaehlteId = null;
     private String ausgewaehltesNiveau = "2 - Mittel";
     private String ausgewaehltesModell;
@@ -34,9 +35,13 @@ public class AufgabenController {
             "4 - Schwer"
     );
 
-    public AufgabenController(OllamaService ollamaService, AufgabenRepository aufgabenRepository) {
+    public AufgabenController(
+            OllamaService ollamaService,
+            AufgabenRepository aufgabenRepository,
+            DiscordTicketService discordTicketService) {
         this.ollamaService = ollamaService;
         this.aufgabenRepository = aufgabenRepository;
+        this.discordTicketService = discordTicketService;
         this.ausgewaehltesModell = ollamaService.getDefaultModel();
     }
 
@@ -85,6 +90,7 @@ public class AufgabenController {
         model.addAttribute("ollamaUrl", ollamaService.getOllamaUrl());
         model.addAttribute("ollamaOnline", ollamaStatus.online());
         model.addAttribute("verfuegbareModelle", verfuegbareModelle);
+        model.addAttribute("ticketAktiv", discordTicketService.istKonfiguriert());
 
         return "index";
     }
@@ -151,6 +157,32 @@ public class AufgabenController {
                 );
             }
             aufgabenRepository.aktualisiereBearbeitung(id, eigenerCode, aktuellesFeedback, geloest);
+        });
+
+        ausgewaehlteId = id;
+        redirectAttributes.addAttribute("filter", filter);
+        return "redirect:/";
+    }
+
+    // TICKET: Aufgabe, Musterloesung & Tester-Kommentar an Discord-Webhook senden
+    @PostMapping("/aufgaben/{id}/melden")
+    public String melden(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "") String testerName,
+            @RequestParam(defaultValue = "") String kommentar,
+            @RequestParam(required = false) String modell,
+            @RequestParam(defaultValue = "ALLE") String filter,
+            RedirectAttributes redirectAttributes) {
+
+        String verwendetesModell = (modell != null && !modell.isBlank()) ? modell.trim() : this.ausgewaehltesModell;
+
+        aufgabenRepository.findeNachId(id).ifPresent(a -> {
+            boolean gesendet = discordTicketService.sendeTicket(a, verwendetesModell, testerName, kommentar);
+            if (gesendet) {
+                redirectAttributes.addFlashAttribute("systemMeldung", "Ticket zu Aufgabe #" + id + " wurde an Discord gesendet. Danke fürs Testen!");
+            } else {
+                redirectAttributes.addFlashAttribute("fehlerMeldung", "Ticket konnte nicht gesendet werden (bitte Discord-Webhook-Konfiguration prüfen).");
+            }
         });
 
         ausgewaehlteId = id;

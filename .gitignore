@@ -41,3 +41,5 @@ out/
 *.db-journal
 *.db-wal
 *.db-shm
+
+application-local.properties
