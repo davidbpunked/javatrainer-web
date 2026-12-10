@@ -531,7 +531,7 @@
             font-size: 0.98rem;
         }
 
-        /* --- Tester-Ticket Panel (Discord Webhook + GitHub Issue Fallback) --- */
+        /* --- Tester-Ticket Panel (Discord Webhook + GitHub Issue) --- */
         details.ticket-panel {
             background-color: rgba(42, 36, 38, 0.88);
             border: 1px solid rgba(216, 169, 155, 0.35);
@@ -935,7 +935,7 @@
             </div>
         </form>
 
-        <!-- Modus A: Direkt-Versand an Discord (wenn discord.webhook.url gesetzt ist) -->
+        <!-- Direkt-Versand an Discord (zusätzlich sichtbar, wenn discord.webhook.url gesetzt ist) -->
         <details class="ticket-panel" th:if="${ticketAktiv}">
             <summary>🐛 Problem mit dieser Aufgabe oder Bewertung melden (Discord-Ticket)</summary>
             <div class="ticket-body">
@@ -956,8 +956,8 @@
             </div>
         </details>
 
-        <!-- Modus B: Öffentlicher Fallback ohne Webhook (vorausgefülltes GitHub-Issue) -->
-        <details class="ticket-panel" th:if="${!ticketAktiv}">
+        <!-- GitHub-Issue Melder (immer sichtbar für alle Nutzer) -->
+        <details class="ticket-panel">
             <summary>🐛 Problem mit dieser Aufgabe oder Bewertung melden (GitHub-Issue)</summary>
             <div class="ticket-body">
                 <p class="ticket-hint">
@@ -1118,7 +1118,7 @@
             }
         }
 
-        // Öffentlicher GitHub-Issue Fallback (Modus B)
+        // Öffentlicher GitHub-Issue Melder
         const githubIssueForm = document.getElementById("githubIssueForm");
         if (githubIssueForm) {
             githubIssueForm.addEventListener("submit", function (e) {
