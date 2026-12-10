@@ -531,7 +531,7 @@
             font-size: 0.98rem;
         }
 
-        /* --- Tester-Ticket Panel (Discord Webhook) --- */
+        /* --- Tester-Ticket Panel (Discord Webhook + GitHub Issue Fallback) --- */
         details.ticket-panel {
             background-color: rgba(42, 36, 38, 0.88);
             border: 1px solid rgba(216, 169, 155, 0.35);
@@ -893,11 +893,11 @@
 
     <main th:if="${aktuelleAufgabe != null}">
         <div class="task-header-bar">
-            <div class="main-section-title" th:text="'Aktuelle Aufgabe · ' + ${aktuelleAufgabe.thema}">Aktuelle Aufgabe</div>
-            <span class="niveau-badge" th:text="'Niveau: ' + ${aktuelleAufgabe.niveau}">Niveau: 2 - Mittel</span>
+            <div class="main-section-title" id="aktuelleAufgabeTitel" th:text="'Aktuelle Aufgabe · ' + ${aktuelleAufgabe.thema}">Aktuelle Aufgabe</div>
+            <span class="niveau-badge" id="aktuelleAufgabeNiveau" th:text="'Niveau: ' + ${aktuelleAufgabe.niveau}">Niveau: 2 - Mittel</span>
         </div>
 
-        <div class="task-card" th:text="${aktuelleAufgabe.aufgabentext}">Aufgabentext...</div>
+        <div class="task-card" id="aktuelleAufgabeText" th:text="${aktuelleAufgabe.aufgabentext}">Aufgabentext...</div>
 
         <form id="loesungForm" th:action="@{/aufgaben/{id}/speichern(id=${aktuelleAufgabe.id})}" method="post" style="display:flex; flex-direction:column; gap:16px;">
             <input type="hidden" name="filter" th:value="${aktiverFilter}">
@@ -917,8 +917,8 @@
                 </div>
             </details>
 
-            <div class="feedback-box" th:if="${aktuelleAufgabe.kiFeedback != null && !aktuelleAufgabe.kiFeedback.isEmpty()}">
-                <strong>KI-Feedback:</strong> <span th:text="${aktuelleAufgabe.kiFeedback}"></span>
+            <div class="feedback-box" id="kiFeedbackBox" th:if="${aktuelleAufgabe.kiFeedback != null && !aktuelleAufgabe.kiFeedback.isEmpty()}">
+                <strong>KI-Feedback:</strong> <span id="kiFeedbackText" th:text="${aktuelleAufgabe.kiFeedback}"></span>
             </div>
 
             <div class="actions-bar">
@@ -935,6 +935,7 @@
             </div>
         </form>
 
+        <!-- Modus A: Direkt-Versand an Discord (wenn discord.webhook.url gesetzt ist) -->
         <details class="ticket-panel" th:if="${ticketAktiv}">
             <summary>🐛 Problem mit dieser Aufgabe oder Bewertung melden (Discord-Ticket)</summary>
             <div class="ticket-body">
@@ -950,6 +951,22 @@
                     </div>
                     <div style="display:flex; justify-content:flex-end;">
                         <button type="submit" class="btn-secondary">Ticket an Discord senden</button>
+                    </div>
+                </form>
+            </div>
+        </details>
+
+        <!-- Modus B: Öffentlicher Fallback ohne Webhook (vorausgefülltes GitHub-Issue) -->
+        <details class="ticket-panel" th:if="${!ticketAktiv}">
+            <summary>🐛 Problem mit dieser Aufgabe oder Bewertung melden (GitHub-Issue)</summary>
+            <div class="ticket-body">
+                <p class="ticket-hint">
+                    Öffnet ein vorausgefülltes GitHub-Issue im Repository mit Aufgabe, Musterlösung und KI-Modell (GitHub-Login erforderlich).
+                </p>
+                <form id="githubIssueForm" style="display:flex; flex-direction:column; gap:10px;">
+                    <textarea id="githubIssueKommentar" class="ticket-textarea" required placeholder="Was war unklar, unvollständig oder falsch? (z. B. Musterlösung verlangt println, steht aber nicht in der Aufgabe)"></textarea>
+                    <div style="display:flex; justify-content:flex-end;">
+                        <button type="submit" class="btn-secondary">Als GitHub-Issue öffnen ↗</button>
                     </div>
                 </form>
             </div>
@@ -1061,9 +1078,10 @@
             });
         }
 
+        let editorInstance = null;
         const editorTextarea = document.getElementById("codeEditor");
         if (editorTextarea) {
-            const editor = CodeMirror.fromTextArea(editorTextarea, {
+            editorInstance = CodeMirror.fromTextArea(editorTextarea, {
                 mode: "text/x-java",
                 lineNumbers: true,
                 indentUnit: 4,
@@ -1088,7 +1106,7 @@
             const form = document.getElementById("loesungForm");
             if (form) {
                 form.addEventListener("submit", function (e) {
-                    editor.save();
+                    editorInstance.save();
                     if (modellSelect) {
                         synchronisiereModell(modellSelect.value);
                     }
@@ -1098,6 +1116,55 @@
                     }
                 });
             }
+        }
+
+        // Öffentlicher GitHub-Issue Fallback (Modus B)
+        const githubIssueForm = document.getElementById("githubIssueForm");
+        if (githubIssueForm) {
+            githubIssueForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                const kommentar = (document.getElementById("githubIssueKommentar")?.value || "").trim();
+                const themaTitel = (document.getElementById("aktuelleAufgabeTitel")?.textContent || "").replace(/^Aktuelle Aufgabe\s*·\s*/i, "").trim();
+                const niveau = (document.getElementById("aktuelleAufgabeNiveau")?.textContent || "").trim();
+                const modell = (headerActiveModel?.textContent || "").trim();
+                const aufgabeText = (document.getElementById("aktuelleAufgabeText")?.textContent || "").trim();
+                const musterText = (document.getElementById("musterloesungViewer")?.value || "").trim();
+                const userCode = editorInstance ? editorInstance.getValue().trim() : (editorTextarea?.value || "").trim();
+                const feedback = (document.getElementById("kiFeedbackText")?.textContent || "Noch kein KI-Feedback").trim();
+
+                const title = `[Aufgaben-Feedback] ${themaTitel || "Java-Aufgabe"} (${modell})`;
+                const body = [
+                    "### Gemeldetes Problem",
+                    kommentar,
+                    "",
+                    "### Kontext",
+                    `- **Thema:** ${themaTitel}`,
+                    `- **${niveau}**`,
+                    `- **KI-Modell:** \`${modell}\``,
+                    "",
+                    "### Aufgabenstellung",
+                    aufgabeText,
+                    "",
+                    "### Musterlösung",
+                    "```java",
+                    musterText,
+                    "```",
+                    "",
+                    "### Eingereichter Code",
+                    "```java",
+                    userCode,
+                    "```",
+                    "",
+                    "### KI-Feedback",
+                    feedback
+                ].join("\n");
+
+                const url = "https://github.com/davidbpunked/javatrainer-web/issues/new?title="
+                    + encodeURIComponent(title)
+                    + "&body=" + encodeURIComponent(body.slice(0, 5500));
+
+                window.open(url, "_blank", "noopener,noreferrer");
+            });
         }
 
         const neueAufgabeForm = document.getElementById("neueAufgabeForm");
