@@ -17,14 +17,14 @@ public class AufgabenController {
     private String ausgewaehltesModell;
 
     private static final List<String> THEMEN = List.of(
-            "Schleifen und Bedingungen",
-            "Arrays und ArrayList",
-            "Strings und Methoden",
-            "OOP: Klassen und Kapselung",
-            "Vererbung und Interfaces",
-            "Exception-Handling (try-catch)",
-            "HashMap und Collections",
-            "Java NIO File-I/O"
+            "Elementare Datentypen & Sprachelemente",
+            "Kontrollstrukturen (if-Abfragen & Schleifen)",
+            "Arrays",
+            "Methoden",
+            "OOP: Klassen, Konstruktoren, static & Kapselung",
+            "OOP: Vererbung, Abstrakte Klassen & Interfaces",
+            "Generics",
+            "Exception Handling (try-catch & eigene Exceptions)"
     );
 
     private static final List<String> NIVEAUS = List.of(
@@ -66,6 +66,12 @@ public class AufgabenController {
         }
 
         long anzahlGeloest = alleAufgaben.stream().filter(Aufgabe::isGeloest).count();
+        OllamaService.OllamaStatus ollamaStatus = ollamaService.pruefeStatusUndModelle();
+
+        List<String> verfuegbareModelle = ollamaStatus.modelle();
+        if (!verfuegbareModelle.contains(ausgewaehltesModell) && !verfuegbareModelle.isEmpty()) {
+            ausgewaehltesModell = verfuegbareModelle.get(0);
+        }
 
         model.addAttribute("themen", THEMEN);
         model.addAttribute("niveaus", NIVEAUS);
@@ -77,19 +83,29 @@ public class AufgabenController {
         model.addAttribute("anzahlGeloest", anzahlGeloest);
         model.addAttribute("defaultModel", ausgewaehltesModell);
         model.addAttribute("ollamaUrl", ollamaService.getOllamaUrl());
+        model.addAttribute("ollamaOnline", ollamaStatus.online());
+        model.addAttribute("verfuegbareModelle", verfuegbareModelle);
 
         return "index";
+    }
+
+    // LIVE-CHECK: Ollama-Status und installierte Modelle fuer den Refresh-Button im Header
+    @GetMapping("/api/ollama/status")
+    @ResponseBody
+    public OllamaService.OllamaStatus ollamaStatus() {
+        return ollamaService.pruefeStatusUndModelle();
     }
 
     // CREATE: Neue Aufgabe per Ollama generieren und in SQLite speichern
     @PostMapping("/aufgaben/neu")
     public String neueAufgabe(
-            @RequestParam String thema,
+            @RequestParam(required = false) String thema,
             @RequestParam(defaultValue = "2 - Mittel") String niveau,
             @RequestParam(required = false) String modell,
             RedirectAttributes redirectAttributes) {
 
-        this.ausgewaehltesNiveau = niveau;
+        String aktivesThema = (thema == null || thema.isBlank()) ? THEMEN.get(0) : thema.trim();
+        this.ausgewaehltesNiveau = (niveau == null || niveau.isBlank()) ? "2 - Mittel" : niveau.trim();
         if (modell != null && !modell.isBlank()) {
             this.ausgewaehltesModell = modell.trim();
         }
@@ -98,9 +114,9 @@ public class AufgabenController {
                 .map(a -> a.getThema() + " (" + a.getNiveau() + "): " + a.getAufgabentext().lines().findFirst().orElse(""))
                 .toList();
 
-        String[] generiert = ollamaService.generiereAufgabeMitLoesung(thema, niveau, ausgewaehltesModell, historie);
+        String[] generiert = ollamaService.generiereAufgabeMitLoesung(aktivesThema, this.ausgewaehltesNiveau, ausgewaehltesModell, historie);
         Aufgabe neu = aufgabenRepository.speichereNeueAufgabe(
-                new Aufgabe(null, thema, niveau, generiert[0], generiert[1])
+                new Aufgabe(null, aktivesThema, this.ausgewaehltesNiveau, generiert[0], generiert[1])
         );
         ausgewaehlteId = neu.getId();
 
@@ -119,7 +135,10 @@ public class AufgabenController {
             @RequestParam(defaultValue = "ALLE") String filter,
             RedirectAttributes redirectAttributes) {
 
-        String pruefModell = (modell != null && !modell.isBlank()) ? modell.trim() : ausgewaehltesModell;
+        if (modell != null && !modell.isBlank()) {
+            this.ausgewaehltesModell = modell.trim();
+        }
+        String pruefModell = this.ausgewaehltesModell;
 
         aufgabenRepository.findeNachId(id).ifPresent(a -> {
             String aktuellesFeedback = a.getKiFeedback();
@@ -139,7 +158,7 @@ public class AufgabenController {
         return "redirect:/";
     }
 
-    // DELETE: Aufgabe aus SQLite entfernen
+    // DELETE: Einzelne Aufgabe aus SQLite entfernen
     @PostMapping("/aufgaben/{id}/loeschen")
     public String loeschen(
             @PathVariable Long id,
@@ -152,6 +171,21 @@ public class AufgabenController {
             ausgewaehlteId = verbleibende.isEmpty() ? null : verbleibende.get(verbleibende.size() - 1).getId();
         }
         redirectAttributes.addAttribute("filter", filter);
+        return "redirect:/";
+    }
+
+    // DANGER ZONE: Gesamte SQLite-Datenbank nach expliziter RESET-Bestaetigung zuruecksetzen
+    @PostMapping("/datenbank/reset")
+    public String datenbankZuruecksetzen(
+            @RequestParam(defaultValue = "") String bestaetigung,
+            RedirectAttributes redirectAttributes) {
+
+        if ("RESET".equals(bestaetigung.trim())) {
+            aufgabenRepository.datenbankZuruecksetzen();
+            ausgewaehlteId = 1L;
+            redirectAttributes.addFlashAttribute("systemMeldung", "Datenbank wurde komplett zurückgesetzt (Startzustand wiederhergestellt).");
+        }
+        redirectAttributes.addAttribute("filter", "ALLE");
         return "redirect:/";
     }
 }

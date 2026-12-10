@@ -19,6 +19,10 @@
             --fog-blue: #7890A4;
             --cream-sky: #F1E4D8;
             --dusty-peach: #D8A99B;
+            --panel-dark: #211C1E;
+            --danger-red: #D9534F;
+            --danger-bg: rgba(217, 83, 79, 0.1);
+            --danger-border: rgba(217, 83, 79, 0.48);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
@@ -29,6 +33,7 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            font-size: 16px;
         }
 
         header {
@@ -37,9 +42,31 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(241, 228, 216, 0.15);
+            border-bottom: 1px solid rgba(241, 228, 216, 0.16);
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .sidebar-toggle-btn {
+            background: rgba(241, 228, 216, 0.1);
+            border: 1px solid rgba(241, 228, 216, 0.28);
+            color: var(--cream-sky);
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background: rgba(241, 228, 216, 0.18);
         }
 
         .brand-title {
@@ -49,35 +76,111 @@
             flex-wrap: wrap;
         }
 
-        header h1 { font-size: 1.35rem; letter-spacing: 0.5px; }
+        header h1 { font-size: 1.42rem; letter-spacing: 0.4px; }
 
         .working-title-badge {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: var(--dusty-peach);
             background: rgba(216, 169, 155, 0.12);
             border: 1px solid rgba(216, 169, 155, 0.35);
-            padding: 2px 8px;
+            padding: 2px 9px;
             border-radius: 999px;
             font-weight: 500;
-            letter-spacing: 0.3px;
         }
 
         .model-badge {
-            background: rgba(241, 228, 216, 0.1);
+            background: rgba(241, 228, 216, 0.08);
             border: 1px solid rgba(241, 228, 216, 0.25);
             color: var(--cream-sky);
-            padding: 6px 12px;
-            border-radius: 6px;
+            padding: 7px 13px;
+            border-radius: 8px;
             font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+        }
+
+        .status-indicator.online {
+            background: rgba(124, 196, 138, 0.16);
+            color: #9ee0aa;
+            border: 1px solid rgba(124, 196, 138, 0.45);
+        }
+
+        .status-indicator.offline {
+            background: rgba(224, 114, 114, 0.16);
+            color: #f4a4a4;
+            border: 1px solid rgba(224, 114, 114, 0.45);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-indicator.online .status-dot {
+            background-color: #6fd382;
+            box-shadow: 0 0 6px #6fd382;
+        }
+
+        .status-indicator.offline .status-dot {
+            background-color: #e46c6c;
+            box-shadow: 0 0 6px #e46c6c;
+        }
+
+        .status-refresh-btn {
+            background: rgba(241, 228, 216, 0.12);
+            border: 1px solid rgba(241, 228, 216, 0.25);
+            color: var(--cream-sky);
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .status-refresh-btn:hover {
+            background: rgba(241, 228, 216, 0.22);
+        }
+
+        .system-toast {
+            background: rgba(124, 196, 138, 0.18);
+            border-bottom: 1px solid rgba(124, 196, 138, 0.45);
+            color: #b7efc0;
+            padding: 10px 24px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .container {
             display: grid;
-            grid-template-columns: 310px 1fr;
+            grid-template-columns: 350px 1fr;
             flex: 1;
         }
 
-        @media (max-width: 850px) {
+        .container.sidebar-hidden {
+            grid-template-columns: 1fr;
+        }
+
+        .container.sidebar-hidden aside {
+            display: none;
+        }
+
+        @media (max-width: 900px) {
             .container { grid-template-columns: 1fr; }
         }
 
@@ -87,40 +190,69 @@
             border-right: 1px solid rgba(241, 228, 216, 0.15);
             display: flex;
             flex-direction: column;
+            gap: 18px;
+        }
+
+        .sidebar-card {
+            background-color: var(--panel-dark);
+            border: 1px solid rgba(241, 228, 216, 0.14);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
             gap: 14px;
         }
 
         .section-title {
-            font-size: 0.82rem;
+            font-size: 0.86rem;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            opacity: 0.85;
+            letter-spacing: 0.9px;
+            color: var(--dusty-peach);
+            font-weight: 700;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-label {
+            font-size: 0.9rem;
             font-weight: 600;
+            color: var(--cream-sky);
         }
 
         select, input[type="text"] {
             width: 100%;
-            padding: 9px 10px;
-            border-radius: 6px;
-            border: 1px solid rgba(241, 228, 216, 0.3);
-            background-color: #1f1a1c;
+            padding: 10px 12px;
+            border-radius: 7px;
+            border: 1px solid rgba(241, 228, 216, 0.28);
+            background-color: #181415;
             color: var(--cream-sky);
-            font-size: 0.92rem;
+            font-size: 0.96rem;
+        }
+
+        select { cursor: pointer; }
+
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--dusty-peach);
         }
 
         button {
             background-color: var(--fog-blue);
             color: #ffffff;
             border: none;
-            padding: 10px 14px;
-            border-radius: 6px;
+            padding: 11px 16px;
+            border-radius: 7px;
             font-weight: 600;
             cursor: pointer;
-            font-size: 0.92rem;
-            transition: opacity 0.15s;
+            font-size: 0.96rem;
+            transition: opacity 0.15s, background-color 0.15s;
         }
 
-        button:hover { opacity: 0.9; }
+        button:hover:not(:disabled) { opacity: 0.92; }
 
         .btn-secondary {
             background-color: transparent;
@@ -131,56 +263,141 @@
         .btn-danger {
             background-color: transparent;
             color: var(--dusty-peach);
-            padding: 4px 8px;
-            font-size: 0.85rem;
+            padding: 6px 9px;
+            font-size: 0.92rem;
         }
 
-        hr { border: none; border-top: 1px solid rgba(241, 228, 216, 0.15); margin: 2px 0; }
+        /* --- GitHub-style Danger Zone --- */
+        details.danger-zone {
+            background-color: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            border-radius: 10px;
+            padding: 13px 15px;
+            color: var(--cream-sky);
+        }
+
+        details.danger-zone summary {
+            cursor: pointer;
+            font-size: 0.86rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            font-weight: 700;
+            color: #ff9a96;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .danger-zone-body {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(217, 83, 79, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .danger-zone-desc {
+            font-size: 0.85rem;
+            line-height: 1.45;
+            color: rgba(241, 228, 216, 0.92);
+        }
+
+        .danger-zone-desc code {
+            background: rgba(0, 0, 0, 0.38);
+            border: 1px solid rgba(217, 83, 79, 0.45);
+            color: #ffb3b0;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            font-weight: 700;
+        }
+
+        .danger-confirm-input {
+            border-color: rgba(217, 83, 79, 0.5) !important;
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .danger-confirm-input:focus {
+            border-color: #ff7b77 !important;
+        }
+
+        .btn-danger-solid {
+            width: 100%;
+            background-color: var(--danger-red);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 0.9rem;
+            padding: 10px 12px;
+        }
+
+        .btn-danger-solid:disabled {
+            background-color: rgba(217, 83, 79, 0.22);
+            color: rgba(241, 228, 216, 0.45);
+            border-color: rgba(217, 83, 79, 0.25);
+            cursor: not-allowed;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-count {
+            font-size: 0.82rem;
+            color: rgba(241, 228, 216, 0.7);
+        }
 
         .history-list {
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 9px;
+            max-height: 330px;
+            overflow-y: auto;
+            padding-right: 2px;
         }
 
         .history-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 9px 12px;
-            border-radius: 6px;
+            padding: 10px 12px;
+            border-radius: 7px;
             background: rgba(255, 255, 255, 0.04);
-            border: 1px solid transparent;
+            border: 1px solid rgba(241, 228, 216, 0.08);
         }
 
         .history-item.active {
             border-color: var(--dusty-peach);
-            background: rgba(216, 169, 155, 0.14);
+            background: rgba(216, 169, 155, 0.16);
         }
 
         .history-item a {
             color: var(--cream-sky);
             text-decoration: none;
-            font-size: 0.92rem;
+            font-size: 0.95rem;
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 3px;
         }
 
         .history-meta {
-            font-size: 0.76rem;
+            font-size: 0.8rem;
             color: var(--dusty-peach);
-            opacity: 0.9;
+            opacity: 0.92;
         }
 
         main {
             background-color: var(--warm-taupe);
-            padding: 24px;
+            padding: 26px 28px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 18px;
             min-width: 0;
         }
 
@@ -189,15 +406,23 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
+        }
+
+        .main-section-title {
+            font-size: 0.92rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--cream-sky);
+            font-weight: 700;
         }
 
         .niveau-badge {
-            font-size: 0.78rem;
+            font-size: 0.84rem;
             color: var(--cream-sky);
-            background: rgba(42, 36, 38, 0.65);
+            background: rgba(42, 36, 38, 0.72);
             border: 1px solid rgba(241, 228, 216, 0.3);
-            padding: 3px 10px;
+            padding: 4px 12px;
             border-radius: 999px;
             font-weight: 600;
         }
@@ -205,24 +430,25 @@
         .task-card {
             background-color: var(--cream-sky);
             color: var(--ink-shadow);
-            padding: 16px 18px;
-            border-radius: 8px;
-            line-height: 1.55;
+            padding: 20px 22px;
+            border-radius: 10px;
+            line-height: 1.65;
             white-space: pre-wrap;
             overflow-wrap: break-word;
-            font-size: 0.96rem;
+            font-size: 1.04rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
         }
 
         /* Eigenes IntelliJ-inspiriertes Theme für CodeMirror in deiner Farbpalette */
         .CodeMirror {
-            height: 250px;
+            height: 290px;
             background-color: var(--ink-shadow) !important;
             color: var(--cream-sky) !important;
             border: 1px solid rgba(241, 228, 216, 0.25);
-            border-radius: 8px;
+            border-radius: 9px;
             font-family: "JetBrains Mono", "Consolas", "Fira Code", monospace;
-            font-size: 0.95rem;
-            line-height: 1.5;
+            font-size: 1.02rem;
+            line-height: 1.55;
         }
 
         .CodeMirror-gutters {
@@ -240,29 +466,30 @@
         }
 
         /* Java Syntax-Farben */
-        .cm-keyword { color: #D8A99B !important; font-weight: 600; }      /* public, class, return, if, for */
-        .cm-type, .cm-variable-3 { color: #8FB3D1 !important; }          /* int, double, boolean, String */
-        .cm-def { color: #F7D488 !important; }                           /* Klassen- und Methodennamen */
-        .cm-string { color: #A8C69F !important; }                        /* "Text" */
-        .cm-number { color: #E2B887 !important; }                        /* 42, 3.14 */
-        .cm-comment { color: #8D8184 !important; font-style: italic; }   /* // Kommentar */
+        .cm-keyword { color: #D8A99B !important; font-weight: 600; }
+        .cm-type, .cm-variable-3 { color: #8FB3D1 !important; }
+        .cm-def { color: #F7D488 !important; }
+        .cm-string { color: #A8C69F !important; }
+        .cm-number { color: #E2B887 !important; }
+        .cm-comment { color: #8D8184 !important; font-style: italic; }
         .cm-operator { color: var(--cream-sky) !important; }
 
-        details {
+        details.solution-details {
             background-color: var(--fog-blue);
             color: #ffffff;
-            border-radius: 6px;
-            padding: 10px 14px;
+            border-radius: 8px;
+            padding: 12px 16px;
         }
 
-        summary {
+        details.solution-details summary {
             cursor: pointer;
             font-weight: 600;
+            font-size: 0.96rem;
             user-select: none;
         }
 
         .solution-wrapper .CodeMirror {
-            margin-top: 10px;
+            margin-top: 12px;
             height: 260px;
             user-select: none;
             -webkit-user-select: none;
@@ -273,23 +500,25 @@
         }
 
         .no-copy-hint {
-            margin-top: 8px;
-            font-size: 0.85rem;
+            margin-top: 10px;
+            font-size: 0.9rem;
             color: var(--cream-sky);
-            background-color: rgba(42, 36, 38, 0.65);
-            padding: 7px 11px;
-            border-radius: 4px;
+            background-color: rgba(42, 36, 38, 0.72);
+            padding: 9px 12px;
+            border-radius: 6px;
             display: flex;
             align-items: center;
             gap: 8px;
+            line-height: 1.45;
         }
 
         .feedback-box {
-            background-color: rgba(42, 36, 38, 0.9);
+            background-color: rgba(42, 36, 38, 0.92);
             border-left: 4px solid var(--dusty-peach);
-            padding: 12px 14px;
-            border-radius: 6px;
-            line-height: 1.45;
+            padding: 14px 16px;
+            border-radius: 8px;
+            line-height: 1.55;
+            font-size: 0.98rem;
         }
 
         .actions-bar {
@@ -297,22 +526,23 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 14px;
         }
 
         .status-radios {
             display: flex;
-            gap: 16px;
+            gap: 18px;
             align-items: center;
+            font-size: 0.96rem;
             accent-color: var(--dusty-peach);
         }
 
         footer {
             background-color: var(--ink-shadow);
-            padding: 10px 24px;
-            font-size: 0.85rem;
+            padding: 11px 24px;
+            font-size: 0.9rem;
             border-top: 1px solid rgba(241, 228, 216, 0.15);
-            opacity: 0.9;
+            opacity: 0.92;
         }
 
         /* --- Warte-Overlay mit dampfender Java-Kaffeetasse --- */
@@ -476,83 +706,146 @@
 <body>
 
 <header>
-    <div class="brand-title">
-        <h1>JavaTrainer Web</h1>
-        <span class="working-title-badge">Arbeitstitel</span>
+    <div class="header-left">
+        <button type="button" id="toggleSidebarBtn" class="sidebar-toggle-btn" title="Seitenleiste ein-/ausblenden">☰ Menü</button>
+        <div class="brand-title">
+            <h1>JavaTrainer Web</h1>
+            <span class="working-title-badge">Arbeitstitel</span>
+        </div>
     </div>
-    <div class="model-badge">Ollama: <strong th:text="${defaultModel}">qwen2.5-coder:3b</strong> (<span th:text="${ollamaUrl}">localhost</span>)</div>
+    <div class="model-badge">
+        <span id="ollamaStatusBadge"
+              class="status-indicator"
+              th:classappend="${ollamaOnline} ? 'online' : 'offline'">
+            <span class="status-dot"></span>
+            <span id="ollamaStatusText" th:text="${ollamaOnline} ? 'Ollama Online' : 'Ollama Offline'">Ollama Status</span>
+        </span>
+        <span>Modell: <strong id="headerActiveModel" th:text="${defaultModel}">qwen2.5-coder:3b</strong></span>
+        <span style="opacity:0.75;">(<span th:text="${ollamaUrl}">localhost</span>)</span>
+        <button type="button" id="refreshOllamaBtn" class="status-refresh-btn" title="Ollama-Status und Modelle neu abfragen">↻</button>
+    </div>
 </header>
 
-<div class="container">
+<div class="system-toast" th:if="${systemMeldung != null}">
+    <span th:text="'✓ ' + ${systemMeldung}">Systemmeldung</span>
+</div>
+
+<div id="mainContainer" class="container">
     <aside>
-        <div class="section-title">Neue Aufgabe generieren</div>
+        <div class="sidebar-card">
+            <div class="section-title">Neue Aufgabe</div>
 
-        <form id="neueAufgabeForm" th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:10px;">
-            <select name="thema">
-                <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
-            </select>
-            <select name="niveau" title="Schwierigkeitsstufe">
-                <option th:each="n : ${niveaus}"
-                        th:value="${n}"
-                        th:text="'Niveau: ' + ${n}"
-                        th:selected="${n == aktuellesNiveau}"></option>
-            </select>
-            <input type="text" name="modell" th:value="${defaultModel}" placeholder="Ollama-Modell">
-            <button type="submit">+ Neue Aufgabe</button>
-        </form>
+            <form id="neueAufgabeForm" th:action="@{/aufgaben/neu}" method="post" style="display:flex; flex-direction:column; gap:13px;">
+                <div class="field-group">
+                    <label class="field-label" for="themaSelect">Fachthema</label>
+                    <select id="themaSelect" name="thema" title="Wählt das Skriptkapitel für die nächste Aufgabe">
+                        <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
+                    </select>
+                </div>
 
-        <hr>
+                <div class="field-group">
+                    <label class="field-label" for="niveauSelect">Schwierigkeitsgrad</label>
+                    <select id="niveauSelect" name="niveau" title="Bestimmt Umfang, Komplexität und Prüfungsnähe der Aufgabe">
+                        <option th:each="n : ${niveaus}"
+                                th:value="${n}"
+                                th:text="${n}"
+                                th:selected="${n == aktuellesNiveau}"></option>
+                    </select>
+                </div>
 
-        <div class="section-title">Historie filtern</div>
-        <form th:action="@{/}" method="get">
-            <select name="filter" onchange="this.form.submit()">
-                <option value="ALLE" th:selected="${aktiverFilter == 'ALLE'}">Alle Themen anzeigen</option>
-                <option th:each="t : ${themen}"
-                        th:value="${t}"
-                        th:text="${t}"
-                        th:selected="${aktiverFilter == t}"></option>
-            </select>
-        </form>
+                <div class="field-group">
+                    <label class="field-label" for="modellSelect">KI-Modell (Ollama)</label>
+                    <select id="modellSelect" name="modell" title="Installiertes lokales Modell für Aufgabenerstellung und Code-Bewertung">
+                        <option th:each="m : ${verfuegbareModelle}"
+                                th:value="${m}"
+                                th:text="${m}"
+                                th:selected="${m == defaultModel}"></option>
+                    </select>
+                </div>
 
-        <div class="section-title">Bisherige Aufgaben</div>
-        <ul class="history-list">
-            <li th:each="a : ${aufgaben}"
-                class="history-item"
-                th:classappend="${aktuelleAufgabe != null && a.id == aktuelleAufgabe.id} ? 'active' : ''">
-                <a th:href="@{/(id=${a.id}, filter=${aktiverFilter})}">
-                    <span>
-                        <span th:text="${a.geloest} ? '☑' : '☐'">☐</span>
-                        <span th:text="${a.id + '. ' + a.thema}">1. Thema</span>
-                    </span>
-                    <span class="history-meta" th:text="${a.niveau}">2 - Mittel</span>
-                </a>
-                <form th:action="@{/aufgaben/{id}/loeschen(id=${a.id})}" method="post" style="margin:0;">
-                    <input type="hidden" name="filter" th:value="${aktiverFilter}">
-                    <button type="submit" class="btn-danger" title="Aufgabe löschen">✕</button>
+                <button type="submit">+ Neue Aufgabe generieren</button>
+            </form>
+        </div>
+
+        <div class="sidebar-card">
+            <div class="history-header">
+                <div class="section-title">Aufgaben-Verlauf</div>
+                <span class="history-count" th:text="${aufgaben != null ? #lists.size(aufgaben) : 0} + ' angezeigt'">0 angezeigt</span>
+            </div>
+
+            <form th:action="@{/}" method="get">
+                <select id="filterSelect" name="filter" onchange="this.form.submit()" title="Aufgabenliste nach Fachthema filtern">
+                    <option value="ALLE" th:selected="${aktiverFilter == 'ALLE'}">Alle Themen anzeigen</option>
+                    <option th:each="t : ${themen}"
+                            th:value="${t}"
+                            th:text="${t}"
+                            th:selected="${aktiverFilter == t}"></option>
+                </select>
+            </form>
+
+            <ul class="history-list">
+                <li th:each="a : ${aufgaben}"
+                    class="history-item"
+                    th:classappend="${aktuelleAufgabe != null && a.id == aktuelleAufgabe.id} ? 'active' : ''">
+                    <a th:href="@{/(id=${a.id}, filter=${aktiverFilter})}">
+                        <span>
+                            <span th:text="${a.geloest} ? '☑' : '☐'">☐</span>
+                            <span th:text="${a.id + '. ' + a.thema}">1. Thema</span>
+                        </span>
+                        <span class="history-meta" th:text="${a.niveau}">2 - Mittel</span>
+                    </a>
+                    <form th:action="@{/aufgaben/{id}/loeschen(id=${a.id})}" method="post" style="margin:0;">
+                        <input type="hidden" name="filter" th:value="${aktiverFilter}">
+                        <button type="submit" class="btn-danger" title="Aufgabe löschen">✕</button>
+                    </form>
+                </li>
+                <li th:if="${#lists.isEmpty(aufgaben)}" style="font-size:0.9rem; opacity:0.75;">
+                    Keine Aufgaben für diesen Filter vorhanden.
+                </li>
+            </ul>
+        </div>
+
+        <details class="danger-zone">
+            <summary>⚠️ Danger Zone</summary>
+            <div class="danger-zone-body">
+                <p class="danger-zone-desc">
+                    Löscht unwiderruflich alle gespeicherten Aufgaben, eigenen Lösungen und KI-Feedbacks aus <code>javatrainer.db</code> und setzt die IDs wieder auf 1 zurück.
+                </p>
+                <p class="danger-zone-desc">
+                    Tippe zur Bestätigung <code>RESET</code> ein:
+                </p>
+                <form id="resetDbForm" th:action="@{/datenbank/reset}" method="post" style="display:flex; flex-direction:column; gap:9px;">
+                    <input type="text"
+                           id="resetConfirmInput"
+                           name="bestaetigung"
+                           class="danger-confirm-input"
+                           placeholder="RESET"
+                           autocomplete="off"
+                           spellcheck="false">
+                    <button type="submit" id="resetDbBtn" class="btn-danger-solid" disabled>
+                        Datenbank komplett zurücksetzen
+                    </button>
                 </form>
-            </li>
-            <li th:if="${#lists.isEmpty(aufgaben)}" style="font-size:0.88rem; opacity:0.75;">
-                Keine Aufgaben für diesen Filter vorhanden.
-            </li>
-        </ul>
+            </div>
+        </details>
     </aside>
 
     <main th:if="${aktuelleAufgabe != null}">
         <div class="task-header-bar">
-            <div class="section-title" th:text="'Aktuelle Aufgabe (Thema: ' + ${aktuelleAufgabe.thema} + ')'">Aktuelle Aufgabe</div>
+            <div class="main-section-title" th:text="'Aktuelle Aufgabe · ' + ${aktuelleAufgabe.thema}">Aktuelle Aufgabe</div>
             <span class="niveau-badge" th:text="'Niveau: ' + ${aktuelleAufgabe.niveau}">Niveau: 2 - Mittel</span>
         </div>
 
         <div class="task-card" th:text="${aktuelleAufgabe.aufgabentext}">Aufgabentext...</div>
 
-        <form id="loesungForm" th:action="@{/aufgaben/{id}/speichern(id=${aktuelleAufgabe.id})}" method="post" style="display:flex; flex-direction:column; gap:14px;">
+        <form id="loesungForm" th:action="@{/aufgaben/{id}/speichern(id=${aktuelleAufgabe.id})}" method="post" style="display:flex; flex-direction:column; gap:16px;">
             <input type="hidden" name="filter" th:value="${aktiverFilter}">
-            <input type="hidden" name="modell" th:value="${defaultModel}">
+            <input type="hidden" id="loesungModellInput" name="modell" th:value="${defaultModel}">
 
-            <label class="section-title" for="codeEditor">Deine Lösung (Java-Code – Tab zum Einrücken)</label>
+            <label class="main-section-title" for="codeEditor">Deine Lösung (Java-Code · Tab zum Einrücken)</label>
             <textarea id="codeEditor" name="eigenerCode" th:text="${aktuelleAufgabe.eigenerCode}"></textarea>
 
-            <details id="musterloesungDetails">
+            <details id="musterloesungDetails" class="solution-details">
                 <summary>Musterlösung anzeigen (aufklappbar – nur zum Vergleichen)</summary>
                 <div class="solution-wrapper" id="solutionWrapper">
                     <textarea id="musterloesungViewer" readonly th:text="${aktuelleAufgabe.musterloesung}"></textarea>
@@ -574,7 +867,7 @@
                     <label><input type="radio" name="geloest" value="true" th:checked="${aktuelleAufgabe.geloest}"> Gelöst</label>
                 </div>
 
-                <div style="display:flex; gap:10px;">
+                <div style="display:flex; gap:12px;">
                     <button type="submit" name="aktion" value="save" class="btn-secondary">Speichern</button>
                     <button type="submit" name="aktion" value="check">Lösung prüfen</button>
                 </div>
@@ -583,7 +876,7 @@
     </main>
 
     <main th:if="${aktuelleAufgabe == null}">
-        <p>Keine Aufgaben in dieser Ansicht. Wähle oben links ein Thema aus und klicke auf <strong>+ Neue Aufgabe</strong>.</p>
+        <p style="font-size:1.05rem;">Keine Aufgaben in dieser Ansicht. Wähle links ein Thema aus und klicke auf <strong>+ Neue Aufgabe generieren</strong>.</p>
     </main>
 </div>
 
@@ -612,6 +905,79 @@
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+        const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+        const mainContainer = document.getElementById("mainContainer");
+
+        if (toggleSidebarBtn && mainContainer) {
+            toggleSidebarBtn.addEventListener("click", function () {
+                mainContainer.classList.toggle("sidebar-hidden");
+            });
+        }
+
+        // GitHub-style Danger Zone Freischaltung
+        const resetConfirmInput = document.getElementById("resetConfirmInput");
+        const resetDbBtn = document.getElementById("resetDbBtn");
+        if (resetConfirmInput && resetDbBtn) {
+            resetConfirmInput.addEventListener("input", function () {
+                resetDbBtn.disabled = (resetConfirmInput.value.trim() !== "RESET");
+            });
+        }
+
+        const modellSelect = document.getElementById("modellSelect");
+        const headerActiveModel = document.getElementById("headerActiveModel");
+        const loesungModellInput = document.getElementById("loesungModellInput");
+        const refreshOllamaBtn = document.getElementById("refreshOllamaBtn");
+        const ollamaStatusBadge = document.getElementById("ollamaStatusBadge");
+        const ollamaStatusText = document.getElementById("ollamaStatusText");
+
+        function synchronisiereModell(modellName) {
+            if (!modellName) return;
+            if (headerActiveModel) headerActiveModel.textContent = modellName;
+            if (loesungModellInput) loesungModellInput.value = modellName;
+        }
+
+        if (modellSelect) {
+            modellSelect.addEventListener("change", function () {
+                synchronisiereModell(modellSelect.value);
+            });
+        }
+
+        if (refreshOllamaBtn) {
+            refreshOllamaBtn.addEventListener("click", async function () {
+                refreshOllamaBtn.disabled = true;
+                try {
+                    const response = await fetch("/api/ollama/status");
+                    if (!response.ok) return;
+                    const data = await response.json();
+
+                    if (ollamaStatusBadge && ollamaStatusText) {
+                        ollamaStatusBadge.classList.remove("online", "offline");
+                        ollamaStatusBadge.classList.add(data.online ? "online" : "offline");
+                        ollamaStatusText.textContent = data.online ? "Ollama Online" : "Ollama Offline";
+                    }
+
+                    if (modellSelect && Array.isArray(data.modelle) && data.modelle.length > 0) {
+                        const bisherGewaehlt = modellSelect.value;
+                        modellSelect.innerHTML = "";
+                        data.modelle.forEach(function (m) {
+                            const opt = document.createElement("option");
+                            opt.value = m;
+                            opt.textContent = m;
+                            if (m === bisherGewaehlt) {
+                                opt.selected = true;
+                            }
+                            modellSelect.appendChild(opt);
+                        });
+                        synchronisiereModell(modellSelect.value);
+                    }
+                } catch (err) {
+                    console.error("Status-Abfrage fehlgeschlagen:", err);
+                } finally {
+                    refreshOllamaBtn.disabled = false;
+                }
+            });
+        }
+
         const editorTextarea = document.getElementById("codeEditor");
         if (editorTextarea) {
             const editor = CodeMirror.fromTextArea(editorTextarea, {
@@ -640,6 +1006,9 @@
             if (form) {
                 form.addEventListener("submit", function (e) {
                     editor.save();
+                    if (modellSelect && loesungModellInput) {
+                        loesungModellInput.value = modellSelect.value;
+                    }
                     const submitter = e.submitter;
                     if (submitter && submitter.value === "check") {
                         zeigeLadeOverlay("check");

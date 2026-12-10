@@ -47,26 +47,30 @@ public class AufgabenRepository {
             stmt.execute(createSql);
 
             if (zaehleAufgaben() == 0) {
-                speichereNeueAufgabe(new Aufgabe(
-                        null,
-                        "Vererbung und Interfaces",
-                        "2 - Mittel",
-                        "Erstelle eine Klasse Student, die von Person erbt, eine private Matrikelnummer (String) speichert und diese im Konstruktor initialisiert.",
-                        """
-                        public class Student extends Person {
-                            private String matrikelnummer;
-
-                            public Student(String name, String matrikelnummer) {
-                                super(name);
-                                this.matrikelnummer = matrikelnummer;
-                            }
-                        }
-                        """
-                ));
+                erstelleStartAufgabe();
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Fehler beim Initialisieren der SQLite-Datenbank: " + e.getMessage(), e);
         }
+    }
+
+    private void erstelleStartAufgabe() {
+        speichereNeueAufgabe(new Aufgabe(
+                null,
+                "OOP: Vererbung, Abstrakte Klassen & Interfaces",
+                "2 - Mittel",
+                "Erstelle eine Klasse Student, die von Person erbt, eine private Matrikelnummer (String) speichert und diese im Konstruktor initialisiert.",
+                """
+                public class Student extends Person {
+                    private String matrikelnummer;
+
+                    public Student(String name, String matrikelnummer) {
+                        super(name);
+                        this.matrikelnummer = matrikelnummer;
+                    }
+                }
+                """
+        ));
     }
 
     public int zaehleAufgaben() {
@@ -168,6 +172,21 @@ public class AufgabenRepository {
         } catch (SQLException e) {
             throw new RuntimeException("Fehler beim Loeschen der Aufgabe ID " + id, e);
         }
+    }
+
+    /**
+     * DANGER ZONE: Loescht alle gespeicherten Aufgaben, setzt den ID-Zaehler zurueck
+     * und legt wieder die Startaufgabe mit ID 1 an.
+     */
+    public void datenbankZuruecksetzen() {
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("DELETE FROM aufgaben");
+            stmt.executeUpdate("DELETE FROM sqlite_sequence WHERE name = 'aufgaben'");
+        } catch (SQLException e) {
+            throw new RuntimeException("Fehler beim Zuruecksetzen der SQLite-Datenbank", e);
+        }
+        erstelleStartAufgabe();
     }
 
     private Aufgabe mapRow(ResultSet rs) throws SQLException {

@@ -1,16 +1,17 @@
 ﻿# JavaTrainer Web *(Arbeitstitel)*
 
-Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung auf die IHK-Abschlussprüfung (*Fachinformatiker für Anwendungsentwicklung*). Die Anwendung kombiniert ein Spring-Boot-Backend mit einer lokalen KI-Anbindung über **Ollama** und einer lokalen **SQLite-Datenbank** zur dauerhaften Speicherung des Lernfortschritts.
+Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung auf die IHK-Abschlussprüfung (*Fachinformatiker für Anwendungsentwicklung*) sowie die Java-Zertifizierung. Die Anwendung kombiniert ein Spring-Boot-Backend mit einer lokalen KI-Anbindung über **Ollama** und einer lokalen **SQLite-Datenbank** zur dauerhaften Speicherung des Lernfortschritts.
 
 ## Funktionen
 
-- **KI-gestützte Aufgabengenerierung:** Erstellt praxisnahe Java-Programmieraufgaben auf Deutsch zu wählbaren Fachthemen (von *Schleifen und Bedingungen* über *OOP & Vererbung* bis *Collections* und *Java NIO*) in vier Schwierigkeitsstufen (`1 - Leicht` bis `4 - Schwer`).
+- **KI-gestützte Aufgabengenerierung:** Erstellt praxisnahe Java-Programmieraufgaben auf Deutsch entlang der relevanten Skriptkapitel (*Elementare Datentypen & Sprachelemente*, *Kontrollstrukturen*, *Arrays*, *Methoden*, *OOP: Klassen, Konstruktoren, static & Kapselung*, *OOP: Vererbung, Abstrakte Klassen & Interfaces*, *Generics* sowie *Exception Handling*) in vier Schwierigkeitsstufen (`1 - Leicht` bis `4 - Schwer`).
+- **Live-Ollama-Status & Modellauswahl:** Zeigt im Header den Verbindungsstatus zum konfigurierten Ollama-Server an und liest installierte Modelle dynamisch über `/api/tags` aus.
 - **Automatische Musterlösung mit Sicherheitsnetz:** Generiert zu jeder Aufgabe eine kompilierbare Java-Musterlösung (inklusive automatischer Nachgenerierung, falls das Sprachmodell den Lösungsblock einmal auslässt).
 - **Integrierter Java-Code-Editor:** Nutzt CodeMirror 5 mit Java-Syntax-Highlighting, Zeilennummern, Klammer-Matching und Tab-Einrückung.
 - **Lern-Modus für Musterlösungen:** Aufklappbare Musterlösung mit deaktiviertem Copy-Paste, um aktives Nachvollziehen und eigenständiges Schreiben zu fördern.
 - **Individuelles KI-Feedback:** Bewertet eingereichte Lösungen anhand von Aufgabenstellung und Referenzlösung in kurzen, konkreten Hinweisen.
 - **Lokale Datenhaltung (SQLite):** Alle generierten Aufgaben, eigene Code-Entwürfe, KI-Feedbacks sowie der Bearbeitungsstatus (*Offen* / *Gelöst*) werden lokal auf dem Rechner in einer SQLite-Datenbank (`javatrainer.db`) gespeichert und bleiben über Neustarts hinweg erhalten.
-- **Themenfilter & Verlaufsverwaltung:** Schnelles Filtern nach Fachthemen und Verwalten bisheriger Aufgaben inklusive Fortschrittsanzeige.
+- **Themenfilter, Verlaufsverwaltung & Danger Zone:** Schnelles Filtern nach Fachthemen, einklappbare Seitenleiste sowie eine geschützte *Danger Zone* (`RESET`-Bestätigung) zum vollständigen Zurücksetzen der Datenbank.
 - **LAN-fähig:** Durch `server.address=0.0.0.0` auch vom Smartphone oder Tablet im selben lokalen Netzwerk erreichbar.
 
 ## Tech-Stack
@@ -18,7 +19,7 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 - **Backend:** Java 25, Spring Boot 4.2 (Web MVC, Thymeleaf), Gradle
 - **Persistenz:** SQLite (`org.xerial:sqlite-jdbc`) via JDBC
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript, CodeMirror 5
-- **Lokale KI:** Ollama REST-API (`/api/generate`, Standardmodell: `qwen2.5-coder:3b`)
+- **Lokale KI:** Ollama REST-API (`/api/generate` und `/api/tags`, Standardmodell: `qwen2.5-coder:3b`)
 
 ## Voraussetzungen
 
@@ -41,13 +42,22 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 
 Beim ersten Start der Anwendung wird automatisch die Datei **`javatrainer.db`** im Projekt- bzw. Arbeitsverzeichnis auf dem lokalen Rechner angelegt. Sämtliche Aufgaben, Code-Eingaben und Lernstände verbleiben ausschließlich lokal auf dem jeweiligen Gerät und werden nicht an externe Server übertragen (über `.gitignore` ist `*.db` zudem von der Versionskontrolle ausgeschlossen).
 
+## Hinweise & Grenzen lokaler KI-Modelle
+
+Da **JavaTrainer Web** bewusst komplett lokal und ohne externe Cloud-APIs arbeitet, hängt die Qualität der generierten Aufgaben und Bewertungen stark von der Größe des gewählten Ollama-Modells ab:
+
+- **Sprachliche Ungenauigkeiten:** Kompakte Modelle (z. B. `3B`-Parameter wie `qwen2.5-coder:3b`) laufen zwar schnell auf regulärer Laptop-Hardware, formulieren deutsche Aufgabenstellungen aber gelegentlich etwas holprig oder missverständlich.
+- **Unvollständige Musterlösungen & Halluzinationen:** Kleinere Modelle lassen bei mehrteiligen Anforderungen mitunter einzelne Parameter ungenutzt oder erfinden im Feedback Nebendetails. Musterlösungen sollten daher immer kritisch gegen die Aufgabenstellung geprüft werden.
+- **Empfehlung für bessere Ergebnisse:** Sofern ausreichend VRAM/RAM vorhanden ist, empfiehlt sich über das Modell-Dropdown der Wechsel auf ein größeres Modell (z. B. `qwen2.5-coder:7b` oder `14b`), da diese deutlich saubereres Deutsch und konsistentere Java-Lösungen erzeugen.
+
 ## Geplante Meilensteine (Roadmap)
 
 - [x] **Grundgerüst & KI-Aufgabengenerierung:** Spring-Boot-Web-UI mit CodeMirror-Editor, Themenauswahl und lokaler Ollama-Anbindung
-- [x] **Lokale SQLite-Persistenz:** Dauerhafte Speicherung von Aufgaben, eigenem Code, KI-Feedback und Lösungsstatus in `javatrainer.db`
+- [x] **Lokale SQLite-Persistenz & Danger Zone:** Dauerhafte Speicherung in `javatrainer.db` inklusive geschützter Reset-Funktion
+- [x] **Ollama-Status & Modell-Dropdown:** Live-Verbindungsanzeige zum konfigurierten Ollama-Server sowie dynamische Auswahl installierter Modelle (`/api/tags`)
 - [ ] **Echter Java-Compiler-Check (`javac`):** Automatische Prüfung eingereichter Lösungen auf echte Syntax- und Typfehler vor oder ergänzend zum KI-Feedback
-- [ ] **Lern-Statistiken & Fortschritts-Dashboard:** Themen- und niveauabhängige Auswertung der gelösten Aufgaben zur gezielten IHK-Prüfungsvorbereitung
-- [ ] **Ollama-Status & Modell-Dropdown:** Live-Verbindungsanzeige zum konfigurierten Ollama-Server sowie dynamische Auswahl installierter Modelle (`/api/tags`)
+- [ ] **Lern-Statistiken & Fortschritts-Dashboard:** Themen- und niveauabhängige Auswertung der gelösten Aufgaben zur gezielten Prüfungsvorbereitung
+- [ ] **Erweiterung auf weiterführende Themen (Skript-Kapitel 5–7):** Aufnahme der nicht-zertifikatsrelevanten Vertiefungskapitel für das spätere Selbststudium
 - [ ] **Wiederholungsmodus & Export:** Gezieltes Wiederholen älterer Aufgaben sowie JSON-/Markdown-Export des eigenen Lernstands
 
 ## Status

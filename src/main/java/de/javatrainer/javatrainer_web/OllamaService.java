@@ -9,8 +9,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,6 +31,8 @@ public class OllamaService {
                     + "|\\*{0,2}(?:MUSTER)?L(?:Ö|OE)SUNG\\s*:?\\*{0,2})\\s*$"
     );
 
+    private static final Pattern TAG_NAME_PATTERN = Pattern.compile("\"name\"\\s*:\\s*\"([^\"]+)\"");
+
     private static final List<String> SZENARIEN = List.of(
             "Lagerlogistik & Versand",
             "Wetterstation & Messwerte",
@@ -39,13 +44,15 @@ public class OllamaService {
             "Smart-Home & Sensorsteuerung"
     );
 
+    public record OllamaStatus(boolean online, String url, List<String> modelle) {}
+
     public OllamaService(
             @Value("${ollama.url}") String ollamaUrl,
             @Value("${ollama.model}") String defaultModel) {
         this.ollamaUrl = ollamaUrl.trim();
         this.defaultModel = defaultModel.trim();
         this.client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(Duration.ofSeconds(5))
                 .build();
     }
 
@@ -55,6 +62,54 @@ public class OllamaService {
 
     public String getOllamaUrl() {
         return ollamaUrl;
+    }
+
+    /**
+     * Prueft die Erreichbarkeit von Ollama und liest ueber /api/tags alle installierten Modelle aus.
+     */
+    public OllamaStatus pruefeStatusUndModelle() {
+        String tagsUrl = baueTagsUrl();
+        Set<String> gefundeneModelle = new LinkedHashSet<>();
+        boolean online = false;
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(tagsUrl))
+                    .timeout(Duration.ofSeconds(3))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                online = true;
+                Matcher matcher = TAG_NAME_PATTERN.matcher(response.body());
+                while (matcher.find()) {
+                    String name = matcher.group(1).trim();
+                    if (!name.isEmpty()) {
+                        gefundeneModelle.add(name);
+                    }
+                }
+            }
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            online = false;
+        }
+
+        if (gefundeneModelle.isEmpty() && !defaultModel.isBlank()) {
+            gefundeneModelle.add(defaultModel);
+        }
+
+        return new OllamaStatus(online, ollamaUrl, new ArrayList<>(gefundeneModelle));
+    }
+
+    private String baueTagsUrl() {
+        int apiIndex = ollamaUrl.indexOf("/api/");
+        if (apiIndex != -1) {
+            return ollamaUrl.substring(0, apiIndex) + "/api/tags";
+        }
+        return ollamaUrl.endsWith("/") ? ollamaUrl + "api/tags" : ollamaUrl + "/api/tags";
     }
 
     /**
@@ -97,8 +152,9 @@ public class OllamaService {
 
                 Strikte Regeln:
                 - Schreibe im Teil vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
-                - Halte den Aufgabentext kurz (unter 80 Woerter), damit danach genug Platz fuer ===MUSTERLOESUNG=== bleibt.
-                - Verwende deutsche Bezeichner (Methoden- und Variablennamen auf Deutsch).
+                - Halte den Aufgabentext kurz (unter 85 Woerter), damit danach genug Platz fuer ===MUSTERLOESUNG=== bleibt.
+                - Verwende durchgehend deutsche Bezeichner (Methoden- und Variablennamen auf Deutsch).
+                - JEDE Anforderung und JEDER Parameter aus der Aufgabenstellung MUSS in der Musterloesung vollstaendig verarbeitet werden (keine ungenutzten Parameter oder trivialen Einzeiler!).
                 - Thema "%s" und Niveau "%s" strikt einhalten.
                 - Wiederhole keine dieser bisherigen Aufgaben: %s
                 """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, strukturRegel, thema, aktivesNiveau, historieText);
@@ -106,7 +162,6 @@ public class OllamaService {
         String antwort = sendeAnOllama(aktivesModell, prompt, 1200, 0.45);
         if (antwort != null && !antwort.isBlank()) {
             String[] getrennt = trenneAufgabeUndLoesung(antwort);
-            // Sicherheitsnetz: Falls das Modell den Trenner/Codeblock vergessen hat, gezielt nachgenerieren
             if (getrennt[1].startsWith("// Keine separate Musterloesung")) {
                 String nachgelieferteLoesung = generiereMusterloesungZuAufgabe(getrennt[0], aktivesModell);
                 if (!nachgelieferteLoesung.isBlank()) {
@@ -121,7 +176,7 @@ public class OllamaService {
 
     private String generiereMusterloesungZuAufgabe(String aufgabentext, String modell) {
         String prompt = """
-                Schreibe NUR die kompilierbare Java-Musterloesung fuer folgende Aufgabe (keine Erklaerung, keine main-Methode, kein Scanner):
+                Schreibe NUR die kompilierbare, vollstaendige Java-Musterloesung fuer folgende Aufgabe (alle Parameter muessen sinnvoll verarbeitet werden, keine Erklaerung, keine main-Methode, kein Scanner):
 
                 %s
 
@@ -137,8 +192,20 @@ public class OllamaService {
 
     private String baueStrukturRegel(String thema) {
         String norm = thema.toLowerCase(Locale.ROOT);
-        if (norm.contains("oop") || norm.contains("vererbung")) {
-            return "Fordere EINE kompakte Java-Klasse mit Attributen, Konstruktor und 1 bis 2 Methoden (ohne Scanner und ohne main-Methode).";
+        if (norm.contains("vererbung") || norm.contains("abstrakt") || norm.contains("interface")) {
+            return "Fordere eine kompakte Vererbungs- oder Interface-Struktur (z. B. Basisklasse oder Interface plus eine abgeleitete Klasse mit Konstruktor und ueberschriebener Methode, ohne Scanner und ohne main-Methode).";
+        }
+        if (norm.contains("oop") || norm.contains("kapselung") || norm.contains("konstruktor")) {
+            return "Fordere EINE kompakte Java-Klasse mit privaten Attributen, Konstruktor, Gettern/Settern (Kapselung) und 1 bis 2 fachlichen Methoden (ohne Scanner und ohne main-Methode).";
+        }
+        if (norm.contains("generics")) {
+            return "Fordere eine typsichere generische Java-Klasse oder generische Methode mit Typparameter <T> (ohne Scanner und ohne main-Methode).";
+        }
+        if (norm.contains("exception")) {
+            return "Fordere eine Methode mit gezielter Fehlerbehandlung (try-catch oder throw IllegalArgumentException / eigene Exception-Klasse bei ungueltigen Werten, ohne Scanner und ohne main-Methode).";
+        }
+        if (norm.contains("kontrollstrukturen") || norm.contains("schleifen")) {
+            return "Fordere genau EINE statische Java-Methode mit Parametern und Rueckgabewert, deren Loesung zwingend eine Schleife (for/while) und Verzweigungen (if/else) benoetigt – erfinde KEINE eigenen Klassen, KEINEN Scanner und KEINE main-Methode.";
         }
         return "Fordere genau EINE statische Java-Methode mit Parametern und Rueckgabewert – erfinde KEINE eigenen Klassen, KEINE inneren Klassen, KEINE Listen von Objekten, KEINEN Scanner und KEINE main-Methode.";
     }
@@ -146,7 +213,7 @@ public class OllamaService {
     private String baueNiveauAnweisung(String niveau) {
         String norm = niveau.toLowerCase(Locale.ROOT);
         if (norm.contains("leicht")) {
-            return "Sehr einfache Grundlogik, maximal 1 Schleife oder 1 Verzweigung, nur primitive Datentypen oder String/Array, keine verschachtelten Strukturen.";
+            return "Einfache Grundlogik mit 1 Schleife oder 1 bis 2 Verzweigungen, nur primitive Datentypen oder String/Array.";
         } else if (norm.contains("ihk")) {
             return "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
         } else if (norm.contains("schwer")) {
@@ -165,7 +232,6 @@ public class OllamaService {
             }
         }
 
-        // Fallback: Suche das LETZTE Code-Fence-Paar im Text
         int letztesEnde = rohtext.lastIndexOf("```");
         if (letztesEnde > 20) {
             int letzterStart = rohtext.lastIndexOf("```", letztesEnde - 1);
@@ -275,6 +341,9 @@ public class OllamaService {
                 System.err.println("Ollama HTTP-Fehler " + response.statusCode() + ": " + response.body());
             }
         } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             System.err.println("Ollama Verbindungsfehler (" + e.getMessage() + "), nutze Fallback.");
         }
         return null;
