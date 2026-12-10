@@ -25,7 +25,6 @@ public class OllamaService {
     private final String defaultModel;
     private final HttpClient client;
 
-    // Erkennt ===MUSTERLOESUNG===, ---LOESUNG---, **Musterlösung:** usw.
     private static final Pattern LOESUNG_TRENNER = Pattern.compile(
             "(?im)^\\s*(?:[-=#*]{2,}\\s*(?:MUSTER)?L(?:Ö|OE)SUNG\\s*[-=#*:]*"
                     + "|\\*{0,2}(?:MUSTER)?L(?:Ö|OE)SUNG\\s*:?\\*{0,2})\\s*$"
@@ -64,9 +63,6 @@ public class OllamaService {
         return ollamaUrl;
     }
 
-    /**
-     * Prueft die Erreichbarkeit von Ollama und liest ueber /api/tags alle installierten Modelle aus.
-     */
     public OllamaStatus pruefeStatusUndModelle() {
         String tagsUrl = baueTagsUrl();
         Set<String> gefundeneModelle = new LinkedHashSet<>();
@@ -112,16 +108,10 @@ public class OllamaService {
         return ollamaUrl.endsWith("/") ? ollamaUrl + "api/tags" : ollamaUrl + "/api/tags";
     }
 
-    /**
-     * Abwaertskompatibler Aufruf mit Standard-Niveau "2 - Mittel".
-     */
     public String[] generiereAufgabeMitLoesung(String thema, String modell, List<String> bisherigeAufgaben) {
         return generiereAufgabeMitLoesung(thema, "2 - Mittel", modell, bisherigeAufgaben);
     }
 
-    /**
-     * Liefert String[2]: [0] = Aufgabentext, [1] = Musterloesung
-     */
     public String[] generiereAufgabeMitLoesung(String thema, String niveau, String modell, List<String> bisherigeAufgaben) {
         String aktivesModell = (modell == null || modell.isBlank()) ? defaultModel : modell.trim();
         String aktivesNiveau = (niveau == null || niveau.isBlank()) ? "2 - Mittel" : niveau.trim();
@@ -133,8 +123,8 @@ public class OllamaService {
         String strukturRegel = baueStrukturRegel(thema);
 
         String prompt = """
-                Du bist ein Java-Ausbilder fuer Fachinformatiker (IHK).
-                Erfinde EINE kurze, praezise Java-Programmieraufgabe auf Deutsch.
+                Du bist ein praeziser Java-Ausbilder fuer Fachinformatiker (IHK).
+                Erstelle EINE eindeutige, vollstaendig spezifizierte Java-Programmieraufgabe auf Deutsch.
                 - Fachthema: "%s"
                 - Schwierigkeitsstufe: "%s" (%s)
                 - Anwendungsszenario: "%s"
@@ -143,23 +133,24 @@ public class OllamaService {
                 Antworte EXAKT in dieser Struktur (ohne Markdown-Sternchen **):
 
                 Aufgabe:
-                [Maximal 3 bis 4 kurze, klare deutsche Saetze zur Aufgabenstellung inklusive Methodenname, Parametertypen und Rueckgabetyp.]
+                [3 bis 5 klare deutsche Saetze: Nenne exakt den Methodennamen bzw. Klassennamen, alle Parametertypen mit Bedeutung, den genauen Rueckgabetyp sowie JEDEN Sonderfall/Rueckgabewert bei ungueltigen Eingaben.]
 
                 ===MUSTERLOESUNG===
                 ```java
                 [Hier nur der vollstaendige, kompilierbare Java-Code der Loesung]
                 ```
 
-                Strikte Regeln:
-                - Schreibe im Teil vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
-                - Halte den Aufgabentext kurz (unter 85 Woerter), damit danach genug Platz fuer ===MUSTERLOESUNG=== bleibt.
-                - Verwende durchgehend deutsche Bezeichner (Methoden- und Variablennamen auf Deutsch).
-                - JEDE Anforderung und JEDER Parameter aus der Aufgabenstellung MUSS in der Musterloesung vollstaendig verarbeitet werden (keine ungenutzten Parameter oder trivialen Einzeiler!).
-                - Thema "%s" und Niveau "%s" strikt einhalten.
-                - Wiederhole keine dieser bisherigen Aufgaben: %s
+                Strikte Regeln (UNBEDINGT EINHALTEN):
+                1. Schreibe vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
+                2. Halte den Aufgabentext kompakt (ca. 45 bis 95 Woerter), aber nenne JEDE Anforderung explizit im Aufgabentext.
+                3. DECKUNGSGLEICHHEIT: Die Musterlösung darf NICHTS tun, was nicht ausdruecklich im Aufgabentext verlangt wurde! Erfinde in der Musterloesung KEINE ungefragten System.out.println-Ausgaben, KEINE ungefragten Fehlerwerte (wie return -1) und KEINE zusaetzliche Wrapper-Klasse, wenn nur eine statische Methode verlangt wurde.
+                4. Umgekehrt MUSS jeder im Aufgabentext genannte Parameter und jeder genannte Sonderfall in der Musterloesung vollstaendig umgesetzt sein.
+                5. Verwende durchgehend deutsche Bezeichner (Methoden-, Klassen- und Variablennamen auf Deutsch).
+                6. Thema "%s" und Niveau "%s" strikt einhalten.
+                7. Wiederhole keine dieser bisherigen Aufgaben: %s
                 """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, strukturRegel, thema, aktivesNiveau, historieText);
 
-        String antwort = sendeAnOllama(aktivesModell, prompt, 1200, 0.45);
+        String antwort = sendeAnOllama(aktivesModell, prompt, 1200, 0.35);
         if (antwort != null && !antwort.isBlank()) {
             String[] getrennt = trenneAufgabeUndLoesung(antwort);
             if (getrennt[1].startsWith("// Keine separate Musterloesung")) {
@@ -176,14 +167,15 @@ public class OllamaService {
 
     private String generiereMusterloesungZuAufgabe(String aufgabentext, String modell) {
         String prompt = """
-                Schreibe NUR die kompilierbare, vollstaendige Java-Musterloesung fuer folgende Aufgabe (alle Parameter muessen sinnvoll verarbeitet werden, keine Erklaerung, keine main-Methode, kein Scanner):
+                Schreibe NUR die kompilierbare, vollstaendige Java-Musterloesung fuer folgende Aufgabe.
+                Setze exakt alle im Text genannten Anforderungen und Parameter um — erfinde KEINE zusaetzlichen Ausgaben (System.out.println), keine Wrapper-Klassen (falls nicht verlangt), keine main-Methode und keinen Scanner:
 
                 %s
 
                 Antworte ausschliesslich mit einem ```java ... ``` Codeblock.
                 """.formatted(aufgabentext);
 
-        String antwort = sendeAnOllama(modell, prompt, 700, 0.15);
+        String antwort = sendeAnOllama(modell, prompt, 700, 0.1);
         if (antwort == null || antwort.isBlank()) {
             return "";
         }
@@ -281,21 +273,21 @@ public class OllamaService {
 
         String prompt = """
                 Du bist ein strenger, aber fairer Java-Ausbilder (IHK).
-                Bewerte die Loesung eines Azubis anhand der Aufgabenstellung und der Referenz-Musterloesung auf Deutsch (maximal 3 Saetze, ohne Markdown-Sternchen).
+                Bewerte die Loesung eines Azubis anhand der Aufgabenstellung auf Deutsch (maximal 3 kurze Saetze, ohne Markdown-Sternchen und ohne Codebloecke).
 
                 Aufgabenstellung:
                 %s
 
-                Referenz-Musterloesung (nur zur Orientierung, andere gleichwertige Java-Loesungen sind ebenfalls voll gueltig):
+                Referenz-Musterloesung (nur zur Orientierung):
                 %s
 
                 Eingereichter Code des Azubis:
                 %s
 
                 Wichtige Bewertungsregeln:
-                - Wenn der Code alle Anforderungen der Aufgabenstellung erfuellt (auch wenn er der Musterloesung entspricht oder sauber anders geloest ist), bestaetige kurz, dass die Loesung korrekt und vollstaendig ist.
-                - Erfinde KEINE widerspruechlichen oder unnoetigen Aenderungsvorschlaege (z. B. Datentypen aendern, die in der Aufgabe vorgegeben waren).
-                - Gib nur dann einen konkreten Hinweis, wenn wirklich etwas fehlt oder ein Syntax-/Logikfehler vorliegt.
+                1. Pruefe zuerst Signatur und Syntax: Stimmen Methodenname, Parametertypen und Rueckgabetyp (z. B. double statt void bei return-Wert) und kompilierbares Java? Falls nicht, benenne diesen Fehler direkt.
+                2. Bewerte NUR Anforderungen, die ausdruecklich in der Aufgabenstellung stehen. Bemängle NIEMALS fehlende Ausgaben (System.out.println) oder Sonderfaelle, die in der Aufgabenstellung gar nicht verlangt wurden.
+                3. Wenn alle Anforderungen der Aufgabenstellung korrekt und kompilierbar erfuellt sind, bestaetige kurz, dass die Loesung korrekt ist.
                 """.formatted(aufgabe, musterloesung, userCode);
 
         String feedback = sendeAnOllama(aktivesModell, prompt, 240, 0.1);
@@ -352,7 +344,7 @@ public class OllamaService {
     private String[] holeFallback(String thema) {
         String[][] pool = {
                 {
-                        "Schreibe eine Methode berechneDurchschnitt(int[] werte), die den Durchschnitt aller Zahlen im uebergebenen Array berechnet und als double zurueckgibt. Ist das Array null oder leer, soll 0.0 zurueckgegeben werden.",
+                        "Schreibe eine statische Methode berechneDurchschnitt(int[] werte), die den Durchschnitt aller Zahlen im uebergebenen Array berechnet und als double zurueckgibt. Ist das Array null oder leer, soll 0.0 zurueckgegeben werden.",
                         """
                         public static double berechneDurchschnitt(int[] werte) {
                             if (werte == null || werte.length == 0) return 0.0;
@@ -365,9 +357,10 @@ public class OllamaService {
                         """
                 },
                 {
-                        "Schreibe eine Methode zaehleGeradeZahlen(int[] zahlen), die alle geraden Zahlen im uebergebenen Array zaehlt und die Gesamtanzahl als int zurueckgibt.",
+                        "Schreibe eine statische Methode zaehleGeradeZahlen(int[] zahlen), die alle geraden Zahlen im uebergebenen Array zaehlt und die Gesamtanzahl als int zurueckgibt. Ist das Array null, soll 0 zurueckgegeben werden.",
                         """
                         public static int zaehleGeradeZahlen(int[] zahlen) {
+                            if (zahlen == null) return 0;
                             int anzahl = 0;
                             for (int z : zahlen) {
                                 if (z % 2 == 0) {
@@ -379,7 +372,7 @@ public class OllamaService {
                         """
                 },
                 {
-                        "Schreibe eine Methode kehreUm(String text), die einen uebergebenen String zeichenweise umkehrt und das Ergebnis als String zurueckgibt. Wird null uebergeben, soll ebenfalls null zurueckgegeben werden.",
+                        "Schreibe eine statische Methode kehreUm(String text), die einen uebergebenen String zeichenweise umkehrt und das Ergebnis als String zurueckgibt. Wird null uebergeben, soll ebenfalls null zurueckgegeben werden.",
                         """
                         public static String kehreUm(String text) {
                             if (text == null) return null;
