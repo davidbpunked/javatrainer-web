@@ -10,7 +10,7 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 - **Integrierter Java-Code-Editor:** Nutzt CodeMirror 5 mit Java-Syntax-Highlighting, Zeilennummern, Klammer-Matching und Tab-Einrückung.
 - **Lern-Modus für Musterlösungen:** Aufklappbare Musterlösung mit deaktiviertem Copy-Paste, um aktives Nachvollziehen und eigenständiges Schreiben zu fördern.
 - **Individuelles KI-Feedback:** Bewertet eingereichte Lösungen anhand von Aufgabenstellung und Referenzlösung in kurzen, konkreten Hinweisen.
-- **Tester-Ticketsystem via Discord-Webhook:** Ermöglicht es Testern direkt aus der UI heraus, unklare Aufgabenstellungen, fehlerhafte Musterlösungen oder unpassendes KI-Feedback samt Code-Kontext als strukturiertes Embed an einen konfigurierten Discord-Kanal zu melden.
+- **Hybrid-Ticketsystem (GitHub-Issues & Discord-Webhook):** Ermöglicht es Nutzern direkt aus der UI heraus, unklare Aufgabenstellungen, fehlerhafte Musterlösungen oder unpassendes KI-Feedback samt Code-Kontext als vorausgefülltes GitHub-Issue zu melden (mit automatischer Weiterleitung an Discord) oder bei hinterlegtem lokalem Webhook direkt an Discord zu senden.
 - **Lokale Datenhaltung (SQLite):** Alle generierten Aufgaben, eigene Code-Entwürfe, KI-Feedbacks sowie der Bearbeitungsstatus (*Offen* / *Gelöst*) werden lokal auf dem Rechner in einer SQLite-Datenbank (`javatrainer.db`) gespeichert und bleiben über Neustarts hinweg erhalten.
 - **Themenfilter, Verlaufsverwaltung & Danger Zone:** Schnelles Filtern nach Fachthemen, einklappbare Seitenleiste sowie eine geschützte *Danger Zone* (`RESET`-Bestätigung) zum vollständigen Zurücksetzen der Datenbank.
 - **LAN-fähig:** Durch `server.address=0.0.0.0` auch vom Smartphone oder Tablet im selben lokalen Netzwerk erreichbar.
@@ -20,7 +20,7 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
 - **Backend:** Java 25, Spring Boot 4.2 (Web MVC, Thymeleaf), Gradle
 - **Persistenz:** SQLite (`org.xerial:sqlite-jdbc`) via JDBC
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript, CodeMirror 5
-- **Lokale KI & Integrationen:** Ollama REST-API (`/api/generate` und `/api/tags`, Standardmodell: `qwen2.5-coder:3b`), Discord Webhook API
+- **Lokale KI & Integrationen:** Ollama REST-API (`/api/generate` und `/api/tags`, Standardmodell: `qwen2.5-coder:3b`), GitHub Issues & Discord Webhook API
 
 ## Voraussetzungen
 
@@ -36,13 +36,13 @@ Eine lokale, browserbasierte Java-Lern- und Übungsplattform zur Vorbereitung au
    - `ollama.url=http://localhost:11434/api/generate`
    - `ollama.model=qwen2.5-coder:3b`
    - `sqlite.url=jdbc:sqlite:javatrainer.db`
-3. **Optional – Discord-Ticketsystem aktivieren:** In `src/main/resources/application-local.properties` (über `.gitignore` von Git ausgeschlossen) `discord.webhook.url=https://discord.com/api/webhooks/...` hinterlegen. Solange keine URL gesetzt ist, bleibt das Ticket-Panel in der UI automatisch ausgeblendet.
+3. **Feedback- & Ticketsystem (Hybrid):** Standardmäßig können Nutzer Probleme mit einer Aufgabe oder Musterlösung direkt über ein vorausgefülltes **GitHub-Issue** melden (neue Issues im Repository werden automatisch an den Discord-Ticketkanal weitergeleitet). Für eingeladene Tester lässt sich zusätzlich in `src/main/resources/application-local.properties` (Vorlage: `application-local.properties.example`, von Git ignoriert) `discord.webhook.url=https://discord.com/api/webhooks/...` hinterlegen, wodurch Tickets direkt an Discord gesendet werden.
 4. **Anwendung starten:** Im Projektordner `./gradlew bootRun` (unter Windows `gradlew.bat bootRun`) ausführen oder direkt über IntelliJ IDEA starten.
 5. **Im Browser öffnen:** `http://localhost:8080`
 
 ## Hinweis zur lokalen Datenspeicherung
 
-Beim ersten Start der Anwendung wird automatisch die Datei **`javatrainer.db`** im Projekt- bzw. Arbeitsverzeichnis auf dem lokalen Rechner angelegt. Sämtliche Aufgaben, Code-Eingaben und Lernstände verbleiben ausschließlich lokal auf dem jeweiligen Gerät (über `.gitignore` ist `*.db` von der Versionskontrolle ausgeschlossen). Lediglich bei aktivem Absenden eines Tester-Tickets werden die Daten der jeweiligen Einzelaufgabe an den konfigurierten Discord-Webhook übertragen.
+Beim ersten Start der Anwendung wird automatisch die Datei **`javatrainer.db`** im Projekt- bzw. Arbeitsverzeichnis auf dem lokalen Rechner angelegt. Sämtliche Aufgaben, Code-Eingaben und Lernstände verbleiben ausschließlich lokal auf dem jeweiligen Gerät (über `.gitignore` ist `*.db` von der Versionskontrolle ausgeschlossen). Lediglich bei aktivem Absenden eines Tickets werden die Daten der jeweiligen Einzelaufgabe an GitHub bzw. den konfigurierten Discord-Webhook übertragen.
 
 ## Hinweise & Grenzen lokaler KI-Modelle
 
@@ -57,7 +57,7 @@ Da **JavaTrainer Web** bewusst komplett lokal und ohne externe Cloud-APIs arbeit
 - [x] **Grundgerüst & KI-Aufgabengenerierung:** Spring-Boot-Web-UI mit CodeMirror-Editor, Themenauswahl und lokaler Ollama-Anbindung
 - [x] **Lokale SQLite-Persistenz & Danger Zone:** Dauerhafte Speicherung in `javatrainer.db` inklusive geschützter Reset-Funktion
 - [x] **Ollama-Status & Modell-Dropdown:** Live-Verbindungsanzeige zum konfigurierten Ollama-Server sowie dynamische Auswahl installierter Modelle (`/api/tags`)
-- [x] **Tester-Ticketsystem (Discord-Webhook):** Direktes Melden fehlerhafter Aufgaben, Musterlösungen oder KI-Bewertungen inklusive Code-Kontext
+- [x] **Hybrid-Ticketsystem (GitHub-Issues & Discord-Webhook):** Direktes Melden fehlerhafter Aufgaben, Musterlösungen oder KI-Bewertungen inklusive Code-Kontext
 - [ ] **Echter Java-Compiler-Check (`javac`):** Automatische Prüfung eingereichter Lösungen auf echte Syntax- und Typfehler vor oder ergänzend zum KI-Feedback
 - [ ] **Lern-Statistiken & Fortschritts-Dashboard:** Themen- und niveauabhängige Auswertung der gelösten Aufgaben zur gezielten Prüfungsvorbereitung
 - [ ] **Erweiterung auf weiterführende Themen (Skript-Kapitel 5–7):** Aufnahme der nicht-zertifikatsrelevanten Vertiefungskapitel für das spätere Selbststudium
