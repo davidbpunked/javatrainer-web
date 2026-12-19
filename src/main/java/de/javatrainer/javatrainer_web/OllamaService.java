@@ -232,31 +232,32 @@ public class OllamaService {
         String strukturRegel = baueStrukturRegel(thema);
 
         String prompt = """
-                Du bist ein praeziser Java-Ausbilder fuer Fachinformatiker (IHK).
-                Erstelle EINE eindeutige, vollstaendig spezifizierte Java-Programmieraufgabe auf Deutsch.
-- Fachthema: "%s"
-- Schwierigkeitsstufe: "%s" (%s)
-- Anwendungsszenario: "%s"
-- %s
+                Du bist ein präziser Java-Ausbilder für Fachinformatiker (IHK).
+                Erstelle EINE eindeutige, vollständig spezifizierte Java-Programmieraufgabe auf Deutsch.
+                - Fachthema: "%s"
+                - Schwierigkeitsstufe: "%s" (%s)
+                - Anwendungsszenario: "%s"
+                - Strukturvorgabe: %s
 
                 Antworte EXAKT in dieser Struktur (ohne Markdown-Sternchen **):
 
                 Aufgabe:
-                [3 bis 5 klare deutsche Saetze: Nenne exakt den Methodennamen bzw. Klassennamen, alle Parametertypen mit Bedeutung, den genauen Rueckgabetyp sowie JEDEN Sonderfall/Rueckgabewert bei ungueltigen Eingaben.]
+                [3 bis 5 klare deutsche Sätze: Nenne exakt den Methodennamen bzw. Klassennamen, alle Parametertypen mit Bedeutung, den genauen Rückgabetyp sowie JEDEN Sonderfall und Rückgabewert bei ungültigen Eingaben.]
 
-                ===MUSTERLOESUNG===
+                ===MUSTERLÖSUNG===
                 ```java
-                [Hier nur der vollstaendige, kompilierbare Java-Code der Loesung]
+                [Hier nur der vollständige Java-Code der Lösung gemäß Strukturvorgabe]
                 ```
 
                 Strikte Regeln (UNBEDINGT EINHALTEN):
-1. Schreibe vor ===MUSTERLOESUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codebloecke.
-2. Halte den Aufgabentext kompakt (ca. 45 bis 95 Woerter), aber nenne JEDE Anforderung explizit im Aufgabentext.
-3. DECKUNGSGLEICHHEIT: Die Musterlösung darf NICHTS tun, was nicht ausdruecklich im Aufgabentext verlangt wurde! Erfinde in der Musterloesung KEINE ungefragten System.out.println-Ausgaben, KEINE ungefragten Fehlerwerte (wie return -1) und KEINE zusaetzliche Wrapper-Klasse, wenn nur eine statische Methode verlangt wurde.
-4. Umgekehrt MUSS jeder im Aufgabentext genannte Parameter und jeder genannte Sonderfall in der Musterloesung vollstaendig umgesetzt sein.
-5. Verwende durchgehend deutsche Bezeichner (Methoden-, Klassen- und Variablennamen auf Deutsch).
-6. Thema "%s" und Niveau "%s" strikt einhalten.
-7. Wiederhole keine dieser bisherigen Aufgaben: %s
+                1. Schreibe vor ===MUSTERLÖSUNG=== KEINE Beispiele, KEINE Klasse Main, KEINE main-Methode und KEINE Codeblöcke.
+                2. Halte den Aufgabentext kompakt (ca. 45 bis 95 Wörter), aber nenne JEDE Anforderung explizit im Text.
+                3. SPRACHE & RECHTSCHREIBUNG: Schreibe den Aufgabentext in fehlerfreiem Deutsch mit echten Umlauten (ä, ö, ü, ß), korrekter Groß-/Kleinschreibung und richtigen Artikeln/Fachbegriffen (z. B. „Rabatt“, „der Produktpreis“, „in den Warenkorb“).
+                4. DEUTSCHE BEZEICHNER: Verwende im Java-Code ausschließlich deutsche Klassen-, Methoden- und Variablennamen ohne Umlaute (z. B. berechneRabatt, produktPreise, anzahlStueck, artikelNamen — keine englischen Begriffe wie calculate, find, names, prices oder ShoppingCart).
+                5. DECKUNGSGLEICHHEIT: Die Musterlösung darf NICHTS tun, was nicht ausdrücklich im Aufgabentext verlangt wurde. Erfinde KEINE ungefragten System.out.println-Ausgaben, KEINE ungefragten Fehlerwerte (wie return -1) und KEINE zusätzliche Hilfs- oder Wrapper-Klasse (wie ShoppingCart), wenn nur eine statische Methode verlangt wurde.
+                6. VOLLSTÄNDIGKEIT & LOGIK: Jeder im Aufgabentext als „gegeben“ oder „übergeben“ beschriebene Wert MUSS ein echter Methodenparameter sein — keine hartcodierten Platzhalter (wie String zielName = "Zielname"). Prüfe außerdem, ob alle Sonderfälle logisch zu den Parametertypen passen und alle Schleifen/Startwerte fehlerfrei sind (z. B. bei einer Minimum- oder Distanzsuche nicht blind mit dem Zielwert selbst initialisieren).
+                7. Thema "%s" und Niveau "%s" strikt einhalten.
+                8. Wiederhole keine dieser bisherigen Aufgaben: %s
                 """.formatted(thema, aktivesNiveau, niveauAnweisung, szenario, strukturRegel, thema, aktivesNiveau, historieText);
 
         LaufendeAnfrage anfrage = registriereAnfrage(requestId);
@@ -286,12 +287,12 @@ public class OllamaService {
 
     private String generiereMusterloesungZuAufgabe(String aufgabentext, String modell, LaufendeAnfrage anfrage) {
         String prompt = """
-                Schreibe NUR die kompilierbare, vollstaendige Java-Musterloesung fuer folgende Aufgabe.
-                Setze exakt alle im Text genannten Anforderungen und Parameter um — erfinde KEINE zusaetzlichen Ausgaben (System.out.println), keine Wrapper-Klassen (falls nicht verlangt), keine main-Methode und keinen Scanner:
+                Schreibe NUR die vollständige Java-Musterlösung für folgende Aufgabe.
+                Setze exakt alle im Text genannten Anforderungen und Parameter um — verwende ausschließlich deutsche Bezeichner ohne Umlaute, keine hartcodierten Platzhalter statt Parametern, KEINE zusätzlichen Ausgaben (System.out.println), keine nicht verlangten Klassen oder Hilfsklassen, keine main-Methode und keinen Scanner:
 
                 %s
 
-                Antworte ausschliesslich mit einem ```java ... ``` Codeblock.
+                Antworte ausschließlich mit einem ```java ... ``` Codeblock.
                 """.formatted(aufgabentext);
 
         String antwort = sendeAnOllama(modell, prompt, 700, 0.1, anfrage);
@@ -304,7 +305,7 @@ public class OllamaService {
     private String baueStrukturRegel(String thema) {
         String norm = thema.toLowerCase(Locale.ROOT);
         if (norm.contains("vererbung") || norm.contains("abstrakt") || norm.contains("interface")) {
-            return "Fordere eine kompakte Vererbungs- oder Interface-Struktur (z. B. Basisklasse oder Interface plus eine abgeleitete Klasse mit Konstruktor und ueberschriebener Methode, ohne Scanner und ohne main-Methode).";
+            return "Fordere eine kompakte Vererbungs- oder Interface-Struktur (z. B. Basisklasse oder Interface plus eine abgeleitete Klasse mit Konstruktor und überschriebener Methode, ohne Scanner und ohne main-Methode).";
         }
         if (norm.contains("oop") || norm.contains("kapselung") || norm.contains("konstruktor")) {
             return "Fordere EINE kompakte Java-Klasse mit privaten Attributen, Konstruktor, Gettern/Settern (Kapselung) und 1 bis 2 fachlichen Methoden (ohne Scanner und ohne main-Methode).";
@@ -313,24 +314,24 @@ public class OllamaService {
             return "Fordere eine typsichere generische Java-Klasse oder generische Methode mit Typparameter <T> (ohne Scanner und ohne main-Methode).";
         }
         if (norm.contains("exception")) {
-            return "Fordere eine Methode mit gezielter Fehlerbehandlung (try-catch oder throw IllegalArgumentException / eigene Exception-Klasse bei ungueltigen Werten, ohne Scanner und ohne main-Methode).";
+            return "Fordere eine Methode mit gezielter Fehlerbehandlung (try-catch oder throw IllegalArgumentException bzw. eigene Exception-Klasse bei ungültigen Werten, ohne Scanner und ohne main-Methode).";
         }
         if (norm.contains("kontrollstrukturen") || norm.contains("schleifen")) {
-            return "Fordere genau EINE statische Java-Methode mit Parametern und Rueckgabewert, deren Loesung zwingend eine Schleife (for/while) und Verzweigungen (if/else) benoetigt – erfinde KEINE eigenen Klassen, KEINEN Scanner und KEINE main-Methode.";
+            return "Fordere genau EINE eigenständige statische Java-Methode (public static ...) mit Parametern und Rückgabewert, die eine Datenreihe (z. B. Array oder Zahlenbereich) verarbeitet und ZWINGEND mindestens eine Schleife (for oder while) UND mindestens eine Verzweigung (if/else) benötigt — keine reine if-Kette ohne Schleife, KEINE eigene Klasse, KEINE Hilfsklasse, KEINEN Scanner und KEINE main-Methode.";
         }
-        return "Fordere genau EINE statische Java-Methode mit Parametern und Rueckgabewert – erfinde KEINE eigenen Klassen, KEINE inneren Klassen, KEINE Listen von Objekten, KEINEN Scanner und KEINE main-Methode.";
+        return "Fordere genau EINE eigenständige statische Java-Methode (public static ...) mit Parametern und Rückgabewert — KEINE eigene Klasse, KEINE Hilfs- oder inneren Klassen, KEINE Listen von Objekten, KEINEN Scanner und KEINE main-Methode.";
     }
 
     private String baueNiveauAnweisung(String niveau) {
         String norm = niveau.toLowerCase(Locale.ROOT);
         if (norm.contains("leicht")) {
-            return "Einfache Grundlogik mit 1 Schleife oder 1 bis 2 Verzweigungen, nur primitive Datentypen oder String/Array.";
+            return "Sehr einfache Grundlogik mit höchstens 1 Schleife oder 1 bis 2 einfachen Verzweigungen, maximal 1 bis 2 Parameter (primitive Datentypen, String oder ein einzelnes Array — keine parallelen Arrays und keine verschachtelten Schleifen).";
         } else if (norm.contains("ihk")) {
-            return "Praxisnahe IHK-Abschlusspruefungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Pruefung typischer Randfaelle wie null oder leeren Eingaben.";
+            return "Praxisnahe IHK-Abschlussprüfungsaufgabe (AP2) mit fachlicher Logik, mehreren Bedingungen und Prüfung typischer Randfälle wie null oder leeren Eingaben.";
         } else if (norm.contains("schwer")) {
-            return "Anspruchsvolle Aufgabe mit mehrstufiger Fachlogik, verschachtelten Kontrollstrukturen oder mehrteiliger Datenauswertung bzw. OOP-Zusammenwirken.";
+            return "Anspruchsvolle Aufgabe mit mehrstufiger Fachlogik, verschachtelten Kontrollstrukturen (z. B. Schleife mit mehreren Bedingungen oder geschachtelte Schleifen) oder mehrteiliger Datenauswertung bzw. OOP-Zusammenwirken.";
         }
-        return "Solide Uebungsaufgabe mittlerer Komplexitaet mit 2 bis 3 zusammenhaengenden Verarbeitungsschritten und ueblichen Randfaellen.";
+        return "Solide Übungsaufgabe mittlerer Komplexität mit 2 bis 3 zusammenhängenden Verarbeitungsschritten und üblichen Randfällen.";
     }
 
     private String[] trenneAufgabeUndLoesung(String rohtext) {
@@ -396,21 +397,21 @@ public class OllamaService {
 
         String prompt = """
                 Du bist ein strenger, aber fairer Java-Ausbilder (IHK).
-                Bewerte die Loesung eines Azubis anhand der Aufgabenstellung auf Deutsch (maximal 3 kurze Saetze, ohne Markdown-Sternchen und ohne Codebloecke).
+                Bewerte die Lösung eines Azubis anhand der Aufgabenstellung in fehlerfreiem Deutsch mit echten Umlauten (ä, ö, ü, ß) — maximal 3 kurze Sätze, ohne Markdown-Sternchen und ohne Codeblöcke.
 
                 Aufgabenstellung:
                 %s
 
-                Referenz-Musterloesung (nur zur Orientierung):
+                Referenz-Musterlösung (nur zur Orientierung):
                 %s
 
                 Eingereichter Code des Azubis:
                 %s
 
                 Wichtige Bewertungsregeln:
-1. Pruefe zuerst Signatur und Syntax: Stimmen Methodenname, Parametertypen und Rueckgabetyp (z. B. double statt void bei return-Wert) und kompilierbares Java? Falls nicht, benenne diesen Fehler direkt.
-2. Bewerte NUR Anforderungen, die ausdruecklich in der Aufgabenstellung stehen. Bemängle NIEMALS fehlende Ausgaben (System.out.println) oder Sonderfaelle, die in der Aufgabenstellung gar nicht verlangt wurden.
-3. Wenn alle Anforderungen der Aufgabenstellung korrekt und kompilierbar erfuellt sind, bestaetige kurz, dass die Loesung korrekt ist.
+                1. Prüfe zuerst Signatur und Syntax: Stimmen Methodenname, Parametertypen und Rückgabetyp (z. B. double statt void bei return-Wert) sowie die Kompilierbarkeit? Falls nicht, benenne diesen Fehler direkt.
+                2. Bewerte NUR Anforderungen, die ausdrücklich in der Aufgabenstellung stehen. Bemängle NIEMALS fehlende Ausgaben (System.out.println), eine fehlende umgebende Klasse (wenn nur eine statische Methode verlangt war) oder Sonderfälle, die in der Aufgabenstellung gar nicht verlangt wurden.
+                3. Wenn alle Anforderungen der Aufgabenstellung korrekt erfüllt sind, bestätige kurz, dass die Lösung korrekt ist.
                 """.formatted(aufgabe, musterloesung, userCode);
 
         LaufendeAnfrage anfrage = registriereAnfrage(requestId);
