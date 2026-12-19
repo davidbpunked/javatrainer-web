@@ -245,7 +245,35 @@
             font-size: 0.96rem;
         }
 
-        select { cursor: pointer; }
+        select {
+            cursor: pointer;
+            color-scheme: dark;
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 36px;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%23F1E4D8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        select optgroup {
+            background-color: #211C1E;
+            color: var(--dusty-peach);
+            font-weight: 700;
+            font-style: normal;
+            font-size: 0.85rem;
+        }
+
+        select option {
+            background-color: #181415;
+            color: var(--cream-sky);
+            font-weight: 400;
+            font-size: 0.95rem;
+            padding: 8px 10px;
+        }
 
         select:focus, input[type="text"]:focus, textarea.ticket-textarea:focus {
             outline: none;
@@ -477,12 +505,12 @@
         }
 
         .cm-keyword { color: #D8A99B !important; font-weight: 600; }
-        .cm-type, .cm-variable-3 { color: #8FB3D1 !important; }
-        .cm-def { color: #F7D488 !important; }
+        .cm-type, .cm-variable-3, .cm-qualifier, .cm-attribute { color: #8FB3D1 !important; }
+        .cm-def, .cm-builtin, .cm-meta { color: #F7D488 !important; }
         .cm-string { color: #A8C69F !important; }
-        .cm-number { color: #E2B887 !important; }
+        .cm-number, .cm-atom { color: #E2B887 !important; }
         .cm-comment { color: #8D8184 !important; font-style: italic; }
-        .cm-operator { color: var(--cream-sky) !important; }
+        .cm-operator, .cm-variable-2 { color: var(--cream-sky) !important; }
 
         details.solution-details {
             background-color: var(--fog-blue);
@@ -758,6 +786,28 @@
             font-size: 0.78rem;
             color: rgba(241, 228, 216, 0.65);
         }
+
+        .loading-cancel-btn {
+            margin-top: 6px;
+            background-color: transparent;
+            border: 1px solid rgba(217, 83, 79, 0.65);
+            color: #ffb8b5;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 7px;
+        }
+
+        .loading-cancel-btn:hover:not(:disabled) {
+            background-color: rgba(217, 83, 79, 0.18);
+            border-color: #ff9a96;
+            color: #ffffff;
+        }
+
+        .loading-cancel-btn:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
     </style>
 </head>
 <body>
@@ -791,6 +841,10 @@
     <span th:text="'⚠ ' + ${fehlerMeldung}">Fehlermeldung</span>
 </div>
 
+<div id="clientToast" class="system-toast" style="display:none;" role="status" aria-live="polite">
+    <span id="clientToastText"></span>
+</div>
+
 <div id="mainContainer" class="container">
     <aside>
         <div class="sidebar-card">
@@ -800,7 +854,25 @@
                 <div class="field-group">
                     <label class="field-label" for="themaSelect">Fachthema</label>
                     <select id="themaSelect" name="thema" title="Wählt das Fachthema für die nächste Aufgabe">
-                        <option th:each="t : ${themen}" th:value="${t}" th:text="${t}"></option>
+                        <optgroup label="Grundlagen">
+                            <option value="Elementare Datentypen &amp; Sprachelemente"
+                                    title="Elementare Datentypen &amp; Sprachelemente">Datentypen &amp; Grundlagen</option>
+                            <option value="Kontrollstrukturen (if-Abfragen &amp; Schleifen)"
+                                    title="Kontrollstrukturen (if-Abfragen &amp; Schleifen)">Kontrollstrukturen</option>
+                            <option value="Arrays">Arrays</option>
+                            <option value="Methoden">Methoden</option>
+                        </optgroup>
+                        <optgroup label="Objektorientierung (OOP)">
+                            <option value="OOP: Klassen, Konstruktoren, static &amp; Kapselung"
+                                    title="OOP: Klassen, Konstruktoren, static &amp; Kapselung">Klassen &amp; Kapselung</option>
+                            <option value="OOP: Vererbung, Abstrakte Klassen &amp; Interfaces"
+                                    title="OOP: Vererbung, Abstrakte Klassen &amp; Interfaces">Vererbung &amp; Interfaces</option>
+                        </optgroup>
+                        <optgroup label="Fortgeschritten">
+                            <option value="Generics">Generics</option>
+                            <option value="Exception Handling (try-catch &amp; eigene Exceptions)"
+                                    title="Exception Handling (try-catch &amp; eigene Exceptions)">Exceptions (try-catch)</option>
+                        </optgroup>
                     </select>
                 </div>
 
@@ -837,10 +909,33 @@
             <form th:action="@{/}" method="get">
                 <select id="filterSelect" name="filter" onchange="this.form.submit()" title="Aufgabenliste nach Fachthema filtern">
                     <option value="ALLE" th:selected="${aktiverFilter == 'ALLE'}">Alle Themen anzeigen</option>
-                    <option th:each="t : ${themen}"
-                            th:value="${t}"
-                            th:text="${t}"
-                            th:selected="${aktiverFilter == t}"></option>
+                    <optgroup label="Grundlagen">
+                        <option value="Elementare Datentypen &amp; Sprachelemente"
+                                title="Elementare Datentypen &amp; Sprachelemente"
+                                th:selected="${aktiverFilter == 'Elementare Datentypen &amp; Sprachelemente'}">Datentypen &amp; Grundlagen</option>
+                        <option value="Kontrollstrukturen (if-Abfragen &amp; Schleifen)"
+                                title="Kontrollstrukturen (if-Abfragen &amp; Schleifen)"
+                                th:selected="${aktiverFilter == 'Kontrollstrukturen (if-Abfragen &amp; Schleifen)'}">Kontrollstrukturen</option>
+                        <option value="Arrays"
+                                th:selected="${aktiverFilter == 'Arrays'}">Arrays</option>
+                        <option value="Methoden"
+                                th:selected="${aktiverFilter == 'Methoden'}">Methoden</option>
+                    </optgroup>
+                    <optgroup label="Objektorientierung (OOP)">
+                        <option value="OOP: Klassen, Konstruktoren, static &amp; Kapselung"
+                                title="OOP: Klassen, Konstruktoren, static &amp; Kapselung"
+                                th:selected="${aktiverFilter == 'OOP: Klassen, Konstruktoren, static &amp; Kapselung'}">Klassen &amp; Kapselung</option>
+                        <option value="OOP: Vererbung, Abstrakte Klassen &amp; Interfaces"
+                                title="OOP: Vererbung, Abstrakte Klassen &amp; Interfaces"
+                                th:selected="${aktiverFilter == 'OOP: Vererbung, Abstrakte Klassen &amp; Interfaces'}">Vererbung &amp; Interfaces</option>
+                    </optgroup>
+                    <optgroup label="Fortgeschritten">
+                        <option value="Generics"
+                                th:selected="${aktiverFilter == 'Generics'}">Generics</option>
+                        <option value="Exception Handling (try-catch &amp; eigene Exceptions)"
+                                title="Exception Handling (try-catch &amp; eigene Exceptions)"
+                                th:selected="${aktiverFilter == 'Exception Handling (try-catch &amp; eigene Exceptions)'}">Exceptions (try-catch)</option>
+                    </optgroup>
                 </select>
             </form>
 
@@ -998,6 +1093,7 @@
         <div id="loadingQuote" class="loading-quote">Entspanne dich vor der nächsten Aufgabe – hol dir kurz einen frischen Java-Kaffee!</div>
         <div class="loading-bar"><div class="loading-bar-fill"></div></div>
         <div id="loadingTimer" class="loading-timer">Läuft seit 0 Sekunden …</div>
+        <button type="button" id="cancelLoadingBtn" class="loading-cancel-btn">Abbrechen</button>
     </div>
 </div>
 
@@ -1028,6 +1124,38 @@
         const refreshOllamaBtn = document.getElementById("refreshOllamaBtn");
         const ollamaStatusBadge = document.getElementById("ollamaStatusBadge");
         const ollamaStatusText = document.getElementById("ollamaStatusText");
+
+        let aktiveAnfrage = null;
+        let ladeTimerInterval = null;
+        let spruchTimeout = null;
+        let clientToastTimeout = null;
+
+        function erzeugeRequestId() {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                return window.crypto.randomUUID();
+            }
+            return "req-" + Date.now() + "-" + Math.random().toString(36).slice(2, 11);
+        }
+
+        function zeigeClientToast(nachricht, istFehler) {
+            const toast = document.getElementById("clientToast");
+            const toastText = document.getElementById("clientToastText");
+            if (!toast || !toastText) return;
+
+            if (clientToastTimeout !== null) {
+                clearTimeout(clientToastTimeout);
+                clientToastTimeout = null;
+            }
+
+            toast.className = istFehler ? "error-toast" : "system-toast";
+            toastText.textContent = (istFehler ? "⚠ " : "✓ ") + nachricht;
+            toast.style.display = "flex";
+
+            clientToastTimeout = setTimeout(function () {
+                toast.style.display = "none";
+                clientToastTimeout = null;
+            }, 5000);
+        }
 
         function synchronisiereModell(modellName) {
             if (!modellName) return;
@@ -1112,7 +1240,8 @@
                     }
                     const submitter = e.submitter;
                     if (submitter && submitter.value === "check") {
-                        zeigeLadeOverlay("check");
+                        e.preventDefault();
+                        starteOllamaFormSubmit(form, "check", submitter);
                     }
                 });
             }
@@ -1169,8 +1298,124 @@
 
         const neueAufgabeForm = document.getElementById("neueAufgabeForm");
         if (neueAufgabeForm) {
-            neueAufgabeForm.addEventListener("submit", function () {
-                zeigeLadeOverlay("generate");
+            neueAufgabeForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                if (modellSelect) {
+                    synchronisiereModell(modellSelect.value);
+                }
+                starteOllamaFormSubmit(neueAufgabeForm, "generate", e.submitter);
+            });
+        }
+
+        async function starteOllamaFormSubmit(form, modus, submitter) {
+            if (aktiveAnfrage) return;
+
+            const requestId = erzeugeRequestId();
+            const abortController = new AbortController();
+            const anfrageStatus = {
+                requestId: requestId,
+                abortController: abortController,
+                abgebrochen: false
+            };
+            aktiveAnfrage = anfrageStatus;
+
+            const formData = new FormData(form);
+            if (submitter && submitter.name) {
+                formData.set(submitter.name, submitter.value);
+            }
+            formData.set("requestId", requestId);
+
+            zeigeLadeOverlay(modus);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: formData,
+                    signal: abortController.signal,
+                    redirect: "follow"
+                });
+
+                if (anfrageStatus.abgebrochen) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status);
+                }
+
+                window.location.assign(response.url || window.location.href);
+            } catch (err) {
+                if (anfrageStatus.abgebrochen || (err && err.name === "AbortError")) {
+                    return;
+                }
+                console.error("Ollama-Anfrage fehlgeschlagen:", err);
+                schliesseLadeOverlay();
+                zeigeClientToast("Anfrage fehlgeschlagen (" + (err.message || "Verbindungsfehler") + "). Bitte nochmal versuchen.", true);
+            } finally {
+                if (aktiveAnfrage === anfrageStatus) {
+                    aktiveAnfrage = null;
+                }
+            }
+        }
+
+        function schliesseLadeOverlay() {
+            const overlay = document.getElementById("loadingOverlay");
+            const timerEl = document.getElementById("loadingTimer");
+            const quoteEl = document.getElementById("loadingQuote");
+            const cancelBtn = document.getElementById("cancelLoadingBtn");
+
+            if (ladeTimerInterval !== null) {
+                clearInterval(ladeTimerInterval);
+                ladeTimerInterval = null;
+            }
+            if (spruchTimeout !== null) {
+                clearTimeout(spruchTimeout);
+                spruchTimeout = null;
+            }
+            if (overlay) {
+                overlay.classList.remove("visible");
+            }
+            if (timerEl) {
+                timerEl.textContent = "Läuft seit 0 Sekunden …";
+            }
+            if (quoteEl) {
+                quoteEl.style.opacity = "1";
+            }
+            if (cancelBtn) {
+                cancelBtn.disabled = false;
+                cancelBtn.textContent = "Abbrechen";
+            }
+        }
+
+        const cancelLoadingBtn = document.getElementById("cancelLoadingBtn");
+        if (cancelLoadingBtn) {
+            cancelLoadingBtn.addEventListener("click", async function () {
+                const anfrage = aktiveAnfrage;
+                if (!anfrage || anfrage.abgebrochen) {
+                    schliesseLadeOverlay();
+                    return;
+                }
+
+                anfrage.abgebrochen = true;
+                cancelLoadingBtn.disabled = true;
+                cancelLoadingBtn.textContent = "Wird abgebrochen …";
+
+                try {
+                    await fetch("/api/ollama/abbrechen", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+                        body: "requestId=" + encodeURIComponent(anfrage.requestId)
+                    });
+                } catch (err) {
+                    console.error("Abbruch-Signal fehlgeschlagen:", err);
+                } finally {
+                    anfrage.abortController.abort();
+                    if (aktiveAnfrage === anfrage) {
+                        aktiveAnfrage = null;
+                    }
+                    schliesseLadeOverlay();
+                    zeigeClientToast("Vorgang wurde abgebrochen.", false);
+                }
             });
         }
 
@@ -1179,7 +1424,17 @@
             const titleEl = document.getElementById("loadingTitle");
             const quoteEl = document.getElementById("loadingQuote");
             const timerEl = document.getElementById("loadingTimer");
+            const cancelBtn = document.getElementById("cancelLoadingBtn");
             if (!overlay) return;
+
+            if (ladeTimerInterval !== null) {
+                clearInterval(ladeTimerInterval);
+                ladeTimerInterval = null;
+            }
+            if (spruchTimeout !== null) {
+                clearTimeout(spruchTimeout);
+                spruchTimeout = null;
+            }
 
             const spruecheGenerate = [
                 "Entspanne dich vor der nächsten Aufgabe – hol dir kurz einen frischen Java-Kaffee!",
@@ -1198,20 +1453,26 @@
             titleEl.textContent = modus === "check"
                 ? "Lösung wird geprüft …"
                 : "Die Magie arbeitet gerade …";
+            quoteEl.style.opacity = "1";
             quoteEl.textContent = liste[0];
+            timerEl.textContent = "Läuft seit 0 Sekunden …";
+            if (cancelBtn) {
+                cancelBtn.disabled = false;
+                cancelBtn.textContent = "Abbrechen";
+            }
             overlay.classList.add("visible");
 
             let sekunden = 0;
             let spruchIndex = 0;
 
-            setInterval(function () {
+            ladeTimerInterval = setInterval(function () {
                 sekunden++;
                 timerEl.textContent = "Läuft seit " + sekunden + (sekunden === 1 ? " Sekunde …" : " Sekunden …");
 
                 if (sekunden % 5 === 0) {
                     spruchIndex = (spruchIndex + 1) % liste.length;
                     quoteEl.style.opacity = "0";
-                    setTimeout(function () {
+                    spruchTimeout = setTimeout(function () {
                         quoteEl.textContent = liste[spruchIndex];
                         quoteEl.style.opacity = "1";
                     }, 220);

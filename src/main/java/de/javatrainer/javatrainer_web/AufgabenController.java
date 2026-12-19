@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Map;
 
 @Controller
 public class AufgabenController {
@@ -102,12 +103,21 @@ public class AufgabenController {
         return ollamaService.pruefeStatusUndModelle();
     }
 
+    // ABBRUCH: Laufende Ollama-Anfrage (Generieren oder Pruefen) serverseitig abbrechen
+    @PostMapping("/api/ollama/abbrechen")
+    @ResponseBody
+    public Map<String, Object> ollamaAbbrechen(@RequestParam String requestId) {
+        boolean laufendGefunden = ollamaService.brecheAnfrageAb(requestId);
+        return Map.of("abgebrochen", true, "laufendGefunden", laufendGefunden);
+    }
+
     // CREATE: Neue Aufgabe per Ollama generieren und in SQLite speichern
     @PostMapping("/aufgaben/neu")
     public String neueAufgabe(
             @RequestParam(required = false) String thema,
             @RequestParam(defaultValue = "2 - Mittel") String niveau,
             @RequestParam(required = false) String modell,
+            @RequestParam(required = false) String requestId,
             RedirectAttributes redirectAttributes) {
 
         String aktivesThema = (thema == null || thema.isBlank()) ? THEMEN.get(0) : thema.trim();
@@ -120,11 +130,21 @@ public class AufgabenController {
                 .map(a -> a.getThema() + " (" + a.getNiveau() + "): " + a.getAufgabentext().lines().findFirst().orElse(""))
                 .toList();
 
-        String[] generiert = ollamaService.generiereAufgabeMitLoesung(aktivesThema, this.ausgewaehltesNiveau, ausgewaehltesModell, historie);
-        Aufgabe neu = aufgabenRepository.speichereNeueAufgabe(
-                new Aufgabe(null, aktivesThema, this.ausgewaehltesNiveau, generiert[0], generiert[1])
-        );
-        ausgewaehlteId = neu.getId();
+        try {
+            String[] generiert = ollamaService.generiereAufgabeMitLoesung(
+                    aktivesThema,
+                    this.ausgewaehltesNiveau,
+                    ausgewaehltesModell,
+                    historie,
+                    requestId
+            );
+            Aufgabe neu = aufgabenRepository.speichereNeueAufgabe(
+                    new Aufgabe(null, aktivesThema, this.ausgewaehltesNiveau, generiert[0], generiert[1])
+            );
+            ausgewaehlteId = neu.getId();
+        } catch (OllamaService.AnfrageAbgebrochenException e) {
+            return "redirect:/";
+        }
 
         redirectAttributes.addAttribute("filter", "ALLE");
         return "redirect:/";
@@ -138,6 +158,7 @@ public class AufgabenController {
             @RequestParam(defaultValue = "false") boolean geloest,
             @RequestParam(defaultValue = "save") String aktion,
             @RequestParam(required = false) String modell,
+            @RequestParam(required = false) String requestId,
             @RequestParam(defaultValue = "ALLE") String filter,
             RedirectAttributes redirectAttributes) {
 
@@ -146,18 +167,24 @@ public class AufgabenController {
         }
         String pruefModell = this.ausgewaehltesModell;
 
-        aufgabenRepository.findeNachId(id).ifPresent(a -> {
-            String aktuellesFeedback = a.getKiFeedback();
-            if ("check".equals(aktion)) {
-                aktuellesFeedback = ollamaService.pruefeLoesung(
-                        a.getAufgabentext(),
-                        a.getMusterloesung(),
-                        eigenerCode,
-                        pruefModell
-                );
-            }
-            aufgabenRepository.aktualisiereBearbeitung(id, eigenerCode, aktuellesFeedback, geloest);
-        });
+        try {
+            aufgabenRepository.findeNachId(id).ifPresent(a -> {
+                String aktuellesFeedback = a.getKiFeedback();
+                if ("check".equals(aktion)) {
+                    aktuellesFeedback = ollamaService.pruefeLoesung(
+                            a.getAufgabentext(),
+                            a.getMusterloesung(),
+                            eigenerCode,
+                            pruefModell,
+                            requestId
+                    );
+                }
+                aufgabenRepository.aktualisiereBearbeitung(id, eigenerCode, aktuellesFeedback, geloest);
+            });
+        } catch (OllamaService.AnfrageAbgebrochenException e) {
+            redirectAttributes.addAttribute("filter", filter);
+            return "redirect:/";
+        }
 
         ausgewaehlteId = id;
         redirectAttributes.addAttribute("filter", filter);
